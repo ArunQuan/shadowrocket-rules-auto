@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Strict post-build audit for all generated Shadowrocket configs and mirrored rulesets."""
+"""Strict post-build audit for all generated Shadowrocket configs, mirrored rulesets, and shrinkage guard."""
 
 from __future__ import annotations
 
+import json
 import re
 import sys
 from pathlib import Path
@@ -16,6 +17,17 @@ CONFIGS = [
     ("lazy-dns-group.conf", True, False),
     ("lazy-dns-group-ad.conf", True, True),
 ]
+
+HARD_MINIMUMS = {
+    "mirrored_rulesets": 30,
+    "adblock_rules": 20_000,
+    "China": 50_000,
+    "Global": 10_000,
+    "Apple": 500,
+    "AI": 50,
+}
+
+SHRINK_THRESHOLD_PCT = 25.0
 
 RULESET_RE = re.compile(r"^RULE-SET,(https://[^,\s]+),([^,\s]+)")
 IP_RULE_RE = re.compile(r"^(IP-CIDR|IP-CIDR6|IP6-CIDR|IP-ASN|GEOIP),", re.I)
@@ -57,11 +69,17 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
         "100.64.0.0/10",
         "*.apple.com = server:system",
         "*.icloud.com = server:system",
+        "localhost = 127.0.0.1",
         "FINAL,PROXY,force-remote-dns",
     ]
     for snip in required_snippets:
         if snip not in text:
             raise AssertionError(f"{fname} missing required hardening directive: {snip}")
+
+    if expect_groups:
+        for grp_marker in ("苹果服务", "San Jose", "家宽", "HKG", "NRT"):
+            if grp_marker not in text:
+                raise AssertionError(f"{fname} missing enhanced proxy-group marker: {grp_marker}")
 
     # 2. Check [Rule] and [Proxy Group]
     in_rule = False
@@ -114,18 +132,63 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
         raise AssertionError(f"{fname} expected proxy groups, got {pg_count}")
     if not expect_groups and pg_count > 0:
         raise AssertionError(f"{fname} should not contain proxy groups, got {pg_count}")
-    if expect_ads and reject_count < 500:
-        raise AssertionError(f"{fname} expected adblock rules, got {reject_count}")
+    if expect_ads and reject_count < HARD_MINIMUMS["adblock_rules"]:
+        raise AssertionError(f"{fname} expected >= {HARD_MINIMUMS['adblock_rules']} adblock rules, got {reject_count}")
     if not expect_ads and reject_count > 0:
         raise AssertionError(f"{fname} base edition unexpectedly contains {reject_count} REJECT rules")
 
     print(f"[PASS] {fname}: rulesets={ruleset_count}, groups={pg_count}, ad_rules={reject_count}")
 
 
+def check_shrinkage() -> None:
+    cur_path = ROOT / "manifest.json"
+    if not cur_path.is_file():
+        raise AssertionError("Missing manifest.json")
+    cur = json.loads(cur_path.read_text(encoding="utf-8"))
+    cur_flat: dict[str, int] = {
+        "mirrored_rulesets": int(cur.get("mirrored_rulesets", 0)),
+        "adblock_rules": int(cur.get("adblock_rules", 0)),
+    }
+    for k, v in (cur.get("core_ruleset_counts") or {}).items():
+        cur_flat[k] = int(v)
+
+    for key, floor in HARD_MINIMUMS.items():
+        val = cur_flat.get(key, 0)
+        if val < floor:
+            raise AssertionError(f"Hard minimum violated for {key}: {val} < {floor}")
+        print(f"[OK] floor {key}: {val} >= {floor}")
+
+    prev_path = ROOT / "tmp" / "prev_manifest.json"
+    if not prev_path.is_file():
+        print("[INFO] No previous manifest snapshot; skipping relative shrinkage comparison.")
+        return
+
+    prev = json.loads(prev_path.read_text(encoding="utf-8"))
+    prev_flat: dict[str, int] = {
+        "mirrored_rulesets": int(prev.get("mirrored_rulesets", 0)),
+        "adblock_rules": int(prev.get("adblock_rules", 0)),
+    }
+    for k, v in (prev.get("core_ruleset_counts") or {}).items():
+        prev_flat[k] = int(v)
+
+    for key, prev_val in prev_flat.items():
+        if prev_val <= 0 or key not in cur_flat:
+            continue
+        cur_val = cur_flat[key]
+        shrink_pct = (prev_val - cur_val) / prev_val * 100.0
+        if shrink_pct > SHRINK_THRESHOLD_PCT:
+            raise AssertionError(
+                f"Upstream shrinkage alert for {key}: {prev_val} -> {cur_val} (-{shrink_pct:.1f}% > {SHRINK_THRESHOLD_PCT}%)"
+            )
+        delta_pct = (cur_val - prev_val) / prev_val * 100.0
+        print(f"[OK] delta {key}: {prev_val} -> {cur_val} ({delta_pct:+.1f}%)")
+
+
 def main() -> None:
     for fname, exp_grp, exp_ad in CONFIGS:
         check_config(fname, exp_grp, exp_ad)
-    print("[ALL PASS] DNS leak-prevention, self-hosted mirrors, and no-resolve checks passed.")
+    check_shrinkage()
+    print("[ALL PASS] DNS leak-prevention, self-hosted mirrors, enhanced regex, no-resolve, and shrinkage guards passed.")
 
 
 if __name__ == "__main__":

@@ -42,6 +42,21 @@ GFWLIST_URL = "https://raw.githubusercontent.com/gfwlist/gfwlist/master/gfwlist.
 PROXY_DOH = "https://cloudflare-dns.com/dns-query#proxy,https://dns.google/dns-query#proxy"
 CN_DOH = "https://dns.alidns.com/dns-query,https://doh.pub/dns-query"
 
+REGION_REGEX_EXTRAS = {
+    "香港节点": ["HKG", "HK-", "_HK", "HongKong"],
+    "台湾节点": ["TPE", "TW-", "_TW", "KHH"],
+    "日本节点": ["NRT", "KIX", "TYO", "OSA", "JP-", "_JP"],
+    "新加坡节点": ["SIN", "SG-", "_SG", "Singapore"],
+    "韩国节点": ["ICN", "SEL", "KR-", "_KR", "Seoul"],
+    "美国节点": [
+        "San Jose", "圣何塞", "Dallas", "达拉斯", "Miami", "迈阿密",
+        "Ashburn", "阿什本", "Virginia", "弗吉尼亚", "Oregon", "俄勒冈",
+        "Denver", "丹佛", "Colorado", "科罗拉多", "California", "加州",
+        "Jacksonville", "杰克逊维尔", "Irvine", "尔湾", "Seattle",
+        "LAX", "NYC", "SJC", "DFW", "美西", "美东", "家宽", "US-", "_US",
+    ],
+}
+
 RULESET_RE = re.compile(r"^RULE-SET,(https://[^,\s]+),([^,\s]+)(?:,.*)?$")
 IP_RULE_RE = re.compile(r"^(IP-CIDR|IP-CIDR6|IP6-CIDR|IP-ASN|GEOIP),", re.I)
 DOMAIN_TOKEN_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
@@ -423,6 +438,48 @@ def patch_general_section(lines: list[str]) -> list[str]:
     return out
 
 
+def filter_adblock_overlaps(ad_rules: list[str], custom_rules: list[str]) -> list[str]:
+    """Drop adblock REJECT lines explicitly overridden by user DIRECT/PROXY rules in custom-rules.txt."""
+    override_domains: set[str] = set()
+    for line in custom_rules:
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) >= 3 and parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX") and parts[2].upper() in ("DIRECT", "PROXY"):
+            override_domains.add(parts[1].lower())
+    if not override_domains:
+        return ad_rules
+    kept: list[str] = []
+    dropped = 0
+    for line in ad_rules:
+        parts = line.split(",")
+        if len(parts) >= 2 and parts[1].lower() in override_domains:
+            dropped += 1
+            continue
+        kept.append(line)
+    if dropped:
+        print(f"[INFO] Dropped {dropped} adblock rules overridden by custom-rules.txt")
+    return kept
+
+
+def enhance_proxy_group_section(lines: list[str]) -> list[str]:
+    """Expand regional node regex filters so self-hosted/VPS/residential node names are matched reliably."""
+    out: list[str] = []
+    for raw in lines:
+        s = raw.strip()
+        if not s or s.startswith("#") or s.startswith(";") or "=" not in s:
+            out.append(raw)
+            continue
+        group_name = s.split("=", 1)[0].strip()
+        extras = REGION_REGEX_EXTRAS.get(group_name)
+        if extras and "policy-regex-filter=" in s:
+            existing_tokens = set(s.split("policy-regex-filter=", 1)[1].split("|"))
+            to_add = [tok for tok in extras if tok not in existing_tokens]
+            if to_add:
+                out.append(raw.rstrip() + "|" + "|".join(to_add))
+                continue
+        out.append(raw)
+    return out
+
+
 def patch_host_section(lines: list[str]) -> list[str]:
     """Keep Apple/iCloud system DNS entries and localhost mapping."""
     out = list(lines)
@@ -517,7 +574,7 @@ def build_config(
             result_lines.extend(new_rules)
         elif low == "proxy group":
             if with_groups:
-                result_lines.extend(sec_lines)
+                result_lines.extend(enhance_proxy_group_section(sec_lines))
             else:
                 result_lines.append("# No proxy groups in this edition.")
         elif low in ("url rewrite", "mitm"):
@@ -559,11 +616,20 @@ def main() -> None:
     n_dir, n_prx = build_supplements(ROOT / "v2fly-data" / "data", mirrored_paths)
     print(f"[OK] Supplements compiled: direct={n_dir}, proxy={n_prx}")
 
-    ad_rules = extract_adblock_rules(ad_only_text)
-    print(f"[OK] Extracted {len(ad_rules)} MITM-free adblock rules.")
+    # Preserve previous manifest before overwriting so verify.py can run shrinkage guard
+    prev_manifest = ROOT / "manifest.json"
+    if prev_manifest.is_file():
+        (TMP_DIR / "prev_manifest.json").write_text(
+            prev_manifest.read_text(encoding="utf-8"),
+            encoding="utf-8",
+        )
 
     custom_rules = load_custom_rules()
     print(f"[OK] Loaded {len(custom_rules)} custom rules.")
+
+    ad_rules = extract_adblock_rules(ad_only_text)
+    ad_rules = filter_adblock_overlaps(ad_rules, custom_rules)
+    print(f"[OK] Extracted {len(ad_rules)} MITM-free adblock rules.")
 
     outputs = [
         ("lazy-dns.conf", lazy_text, None, False, "无策略组 · 基础版"),
@@ -585,9 +651,16 @@ def main() -> None:
 
     generate_qrcodes([o[0] for o in outputs])
 
+    core_counts = {
+        key: mirror_stats[f"{key}.list"]["rules"]
+        for key in ("China", "Global", "Apple", "AI")
+        if f"{key}.list" in mirror_stats
+    }
+
     manifest = {
         "built_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "mirrored_rulesets": len(mirror_stats),
+        "core_ruleset_counts": core_counts,
         "supplement_direct": n_dir,
         "supplement_proxy": n_prx,
         "adblock_rules": len(ad_rules),

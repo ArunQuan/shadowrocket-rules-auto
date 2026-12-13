@@ -24,12 +24,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
@@ -42,7 +42,7 @@ jobs:
       - name: Build 4 Shadowrocket configs & mirrored rulesets
         run: python3 scripts/build.py
 
-      - name: Audit DNS leak-prevention & no-resolve guards
+      - name: Audit DNS leak-prevention, no-resolve & shrinkage guards
         run: python3 scripts/verify.py
 
       - name: Commit and push updated configs if changed
