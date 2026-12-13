@@ -1,0 +1,14 @@
+{
+  "built_at_utc": "2026-12-13T13:40:38Z",
+  "mirrored_rulesets": 34,
+  "supplement_direct": 1760,
+  "supplement_proxy": 92,
+  "adblock_rules": 58625,
+  "custom_rules": 0,
+  "outputs": [
+    "lazy-dns.conf",
+    "lazy-dns-ad.conf",
+    "lazy-dns-group.conf",
+    "lazy-dns-group-ad.conf"
+  ]
+}
