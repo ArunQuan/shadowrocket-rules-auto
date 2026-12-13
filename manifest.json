@@ -1,6 +1,12 @@
 {
-  "built_at_utc": "2026-12-13T13:40:38Z",
+  "built_at_utc": "2026-12-13T14:09:10Z",
   "mirrored_rulesets": 34,
+  "core_ruleset_counts": {
+    "China": 109019,
+    "Global": 29752,
+    "Apple": 1617,
+    "AI": 275
+  },
   "supplement_direct": 1760,
   "supplement_proxy": 92,
   "adblock_rules": 58625,
