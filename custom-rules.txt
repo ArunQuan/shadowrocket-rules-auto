@@ -1,0 +1,7 @@
+# 自定义小火箭规则（优先级最高，放在所有规则表之前）
+# 每行一条标准 Shadowrocket 规则，例如：
+#   DOMAIN-SUFFIX,example.com,DIRECT
+#   DOMAIN-SUFFIX,example.org,PROXY
+#   DOMAIN-SUFFIX,ads.example.com,REJECT
+# 修改并提交到 main 后，GitHub Actions 会自动重新生成四套配置。
+# 空行和以 # 开头的注释行会被忽略。
