@@ -1,15 +1,15 @@
 {
-  "built_at_utc": "2026-12-15T20:17:44Z",
+  "built_at_utc": "2026-12-16T12:20:39Z",
   "mirrored_rulesets": 34,
   "core_ruleset_counts": {
-    "China": 108981,
+    "China": 108938,
     "Global": 29752,
     "Apple": 1617,
-    "AI": 276
+    "AI": 277
   },
   "supplement_direct": 1760,
   "supplement_proxy": 92,
-  "adblock_rules": 56751,
+  "adblock_rules": 57106,
   "custom_rules": 0,
   "outputs": [
     "lazy-dns.conf",
