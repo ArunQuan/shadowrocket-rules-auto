@@ -469,6 +469,22 @@ CN_AD_PROTECTED_KEYWORDS = (
 )
 
 
+FOREIGN_AD_FORCE_KEEP = (
+    "doubleclick.net",
+    "googlesyndication.com",
+    "googleadservices.com",
+    "adservice.google.com",
+    "taboola.com",
+    "outbrain.com",
+    "adnxs.com",
+    "adsrvr.org",
+)
+
+
+def is_force_kept_foreign_ad(domain: str) -> bool:
+    return any(domain == d or domain.endswith(f".{d}") for d in FOREIGN_AD_FORCE_KEEP)
+
+
 def filter_foreign_adblock_only(
     ad_rules: list[str],
     domestic_files: list[Path],
@@ -484,6 +500,11 @@ def filter_foreign_adblock_only(
             continue
         rtype = parts[0].upper()
         val = parts[1].strip().lower().strip(".")
+
+        # 0. Force-keep pure foreign ad giants even if legacy dnsmasq-china-list listed them
+        if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and is_force_kept_foreign_ad(val):
+            kept.append(line)
+            continue
 
         # 1. Never block any .cn / Chinese IDN domains
         if val.endswith(".cn") or val == "cn" or val.endswith(".xn--fiqs8s") or val.endswith(".xn--fiqz9s"):
