@@ -1,5 +1,6 @@
 {
-  "built_at_utc": "2026-12-17T07:13:21Z",
+  "built_at_utc": "2026-12-17T11:32:08Z",
+  "adblock_scope": "foreign-only",
   "mirrored_rulesets": 34,
   "core_ruleset_counts": {
     "China": 109028,
@@ -9,7 +10,8 @@
   },
   "supplement_direct": 1760,
   "supplement_proxy": 92,
-  "adblock_rules": 57505,
+  "adblock_rules": 56163,
+  "domestic_adblock_stripped": 1342,
   "custom_rules": 0,
   "outputs": [
     "lazy-dns.conf",
