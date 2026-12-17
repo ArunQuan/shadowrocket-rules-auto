@@ -13,7 +13,7 @@
   - 常规 App Store 下载 CDN、系统更新、国内 iCloud 默认走国内直连（满速下载、不浪费节点流量）；
   - 纯海外苹果专属服务（Apple TV+、Apple News、Apple Intelligence、外区 Podcasts）通过 `rules/AppleOverseas.list` 自动走代理；
   - **含策略组版**内置独立的 **`苹果服务`** 策略组（默认 `DIRECT`，美区 Apple ID 绑卡/消费时首页 1 秒切至国外节点，用完切回即可）。
-- **免证书去广告**：去广告版直接内嵌纯域名拦截规则，无需安装 HTTPS 解密证书（MITM）。
+- **免证书仅去国外广告（国内零误杀）**：去广告版在构建时自动剔除全部 `.cn` 及国内 App / 图片 CDN / 国内大厂相关的拦截规则，**绝不影响国内短视频、图片、微信、外卖与银行等正常使用**，仅屏蔽海外网站广告，且无需安装 HTTPS 解密证书（MITM）。
 
 ---
 
@@ -22,9 +22,9 @@
 | 版本 | 适用场景 | 订阅链接 | 二维码 |
 | --- | --- | --- | :---: |
 | **含策略组 · 基础版（双苹果账号推荐）** | 可按应用（AI / 流媒体 / TikTok / **苹果服务**）分别指定节点 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group.conf` | ![group](qrcodes/lazy-dns-group.png) |
-| **含策略组 · 去广告版** | 含策略组 + 免证书去广告 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group-ad.conf` | ![group-ad](qrcodes/lazy-dns-group-ad.png) |
+| **含策略组 · 仅去国外广告版（推荐主力）** | 含策略组 + 仅屏蔽海外广告（国内零误杀） | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group-ad.conf` | ![group-ad](qrcodes/lazy-dns-group-ad.png) |
 | **无策略组 · 基础版** | 最简洁，所有外网流量统一走当前选中节点 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns.conf` | ![base](qrcodes/lazy-dns.png) |
-| **无策略组 · 去广告版** | 无策略组 + 免证书去广告 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-ad.conf` | ![ad](qrcodes/lazy-dns-ad.png) |
+| **无策略组 · 仅去国外广告版** | 无策略组 + 仅屏蔽海外广告（国内零误杀） | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-ad.conf` | ![ad](qrcodes/lazy-dns-ad.png) |
 
 ---
 

@@ -438,6 +438,73 @@ def patch_general_section(lines: list[str]) -> list[str]:
     return out
 
 
+DOMESTIC_RULESET_NAMES = (
+    "China.list",
+    "SupplementDirect.list",
+    "DouYin.list",
+    "WeChat.list",
+    "XiaoHongShu.list",
+    "BiliBili.list",
+    "Baidu.list",
+    "DouBan.list",
+    "Sina.list",
+    "Zhihu.list",
+    "NetEaseMusic.list",
+    "Apple.list",
+    "Lan.list",
+)
+
+CN_AD_PROTECTED_KEYWORDS = (
+    "baidu", "bdstatic", "bdimg", "taobao", "tmall", "alicdn", "aliyun", "alipay", "mmstat",
+    "qq.com", "gtimg", "qpic", "qlogo", "wechat", "weixin", "tencent", "qcloud",
+    "douyin", "byteimg", "bytedance", "byted", "toutiao", "pstatp", "snssdk", "zjcdn", "volccdn", "volces",
+    "kuaishou", "kwimgs", "yximgs", "gifshow", "kwaicdn",
+    "xiaohongshu", "xhscdn", "xhslink", "bilibili", "hdslb", "bilivideo", "biliapi",
+    "weibo", "sina", "zhihu", "douban", "meituan", "dianping", "pinduoduo", "pddpic", "yangkeduo",
+    "jd.com", "360buy", "163.com", "126.net", "netease", "youku", "ykimg", "iqiyi", "qy.net", "mgtv",
+    "sohu", "ifeng", "qihoo", "huawei", "hicloud", "xiaomi", "miui", "mi.com", "oppo", "heytap", "vivo",
+    "umeng", "cnzz", "getui", "igexin", "jpush", "jiguang", "sensorsdata", "growingio", "talkingdata",
+    "amap", "autonavi", "ctrip", "12306", "unionpay", "cmbchina", "icbc", "ccb", "abchina", "bankcomm",
+    "dftoutiao", "58.com", "ganji", "csdn", "jianshu", "kugou", "kuwo", "ximalaya", "wps", "kingsoft",
+)
+
+
+def filter_foreign_adblock_only(
+    ad_rules: list[str],
+    domestic_files: list[Path],
+) -> tuple[list[str], int]:
+    """Strip all Chinese/domestic ad rules so domestic apps/CDNs have 0% false-positive disruption."""
+    cn_exact, cn_suffix = collect_covered_domains(domestic_files)
+    kept: list[str] = []
+    dropped = 0
+
+    for line in ad_rules:
+        parts = line.split(",")
+        if len(parts) < 3:
+            continue
+        rtype = parts[0].upper()
+        val = parts[1].strip().lower().strip(".")
+
+        # 1. Never block any .cn / Chinese IDN domains
+        if val.endswith(".cn") or val == "cn" or val.endswith(".xn--fiqs8s") or val.endswith(".xn--fiqz9s"):
+            dropped += 1
+            continue
+
+        # 2. Never block domains matching major domestic ecosystem/SDK/CDN keywords
+        if any(kw in val for kw in CN_AD_PROTECTED_KEYWORDS):
+            dropped += 1
+            continue
+
+        # 3. Never block any domain covered by domestic direct rulesets
+        if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and is_covered(val, cn_exact, cn_suffix):
+            dropped += 1
+            continue
+
+        kept.append(line)
+
+    return kept, dropped
+
+
 def filter_adblock_overlaps(ad_rules: list[str], custom_rules: list[str]) -> list[str]:
     """Drop adblock REJECT lines explicitly overridden by user DIRECT/PROXY rules in custom-rules.txt."""
     override_domains: set[str] = set()
@@ -532,9 +599,9 @@ def build_config(
                 new_rules.append("# --- 1. Custom Rules (custom-rules.txt) ---")
                 new_rules.extend(custom_rules)
 
-            # 2. Optional MITM-free adblock rules
+            # 2. Optional MITM-free foreign-only adblock rules (all domestic domains stripped)
             if ad_rules:
-                new_rules.append(f"# --- 2. AdBlock Rules ({len(ad_rules)} rules, MITM-free) ---")
+                new_rules.append(f"# --- 2. Foreign-Only AdBlock Rules ({len(ad_rules)} rules, MITM-free, 0 domestic disruption) ---")
                 new_rules.extend(ad_rules)
 
             # 3. Apple overseas-only services (Apple TV+, Apple News, Apple Intelligence, Podcasts)
@@ -627,15 +694,17 @@ def main() -> None:
     custom_rules = load_custom_rules()
     print(f"[OK] Loaded {len(custom_rules)} custom rules.")
 
-    ad_rules = extract_adblock_rules(ad_only_text)
+    ad_rules_raw = extract_adblock_rules(ad_only_text)
+    domestic_paths = [RULES_DIR / name for name in DOMESTIC_RULESET_NAMES]
+    ad_rules, cn_ad_dropped = filter_foreign_adblock_only(ad_rules_raw, domestic_paths)
     ad_rules = filter_adblock_overlaps(ad_rules, custom_rules)
-    print(f"[OK] Extracted {len(ad_rules)} MITM-free adblock rules.")
+    print(f"[OK] Foreign-only adblock rules: {len(ad_rules)} kept, {cn_ad_dropped} domestic rules stripped.")
 
     outputs = [
         ("lazy-dns.conf", lazy_text, None, False, "无策略组 · 基础版"),
-        ("lazy-dns-ad.conf", lazy_text, ad_rules, False, "无策略组 · 去广告版"),
+        ("lazy-dns-ad.conf", lazy_text, ad_rules, False, "无策略组 · 仅去国外广告版（国内零误杀）"),
         ("lazy-dns-group.conf", lazy_group_text, None, True, "含策略组 · 基础版（双苹果账号推荐）"),
-        ("lazy-dns-group-ad.conf", lazy_group_text, ad_rules, True, "含策略组 · 去广告版"),
+        ("lazy-dns-group-ad.conf", lazy_group_text, ad_rules, True, "含策略组 · 仅去国外广告版（国内零误杀）"),
     ]
     for fname, up_txt, ad_list, with_grp, label in outputs:
         rendered = build_config(
@@ -659,11 +728,13 @@ def main() -> None:
 
     manifest = {
         "built_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "adblock_scope": "foreign-only",
         "mirrored_rulesets": len(mirror_stats),
         "core_ruleset_counts": core_counts,
         "supplement_direct": n_dir,
         "supplement_proxy": n_prx,
         "adblock_rules": len(ad_rules),
+        "domestic_adblock_stripped": cn_ad_dropped,
         "custom_rules": len(custom_rules),
         "outputs": [o[0] for o in outputs],
     }

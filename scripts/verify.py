@@ -20,12 +20,27 @@ CONFIGS = [
 
 HARD_MINIMUMS = {
     "mirrored_rulesets": 30,
-    "adblock_rules": 20_000,
+    "adblock_rules": 15_000,
     "China": 50_000,
     "Global": 10_000,
     "Apple": 500,
     "AI": 50,
 }
+
+FORBIDDEN_DOMESTIC_REJECTS = (
+    "eclick.baidu.com",
+    "mobads.baidu.com",
+    "ad.12306.cn",
+    "pglstatp-toutiao.com",
+    "alimama.alicdn.com",
+    "actives.youku.com",
+)
+
+REQUIRED_FOREIGN_REJECTS = (
+    "doubleclick.net",
+    "googlesyndication.com",
+    "googleadservices.com",
+)
 
 SHRINK_THRESHOLD_PCT = 25.0
 
@@ -118,6 +133,13 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
                 continue
             if ",REJECT" in s.upper():
                 reject_count += 1
+                parts = [p.strip() for p in s.split(",")]
+                if len(parts) >= 2:
+                    dom = parts[1].lower().strip(".")
+                    if dom.endswith(".cn") or dom == "cn":
+                        raise AssertionError(f"{fname}:{idx} leaked domestic .cn REJECT rule: {s}")
+                    if dom in FORBIDDEN_DOMESTIC_REJECTS:
+                        raise AssertionError(f"{fname}:{idx} leaked forbidden domestic REJECT rule: {s}")
             if IP_RULE_RE.match(s):
                 if s.upper() == "GEOIP,CN,DIRECT":
                     bare_geoip_count += 1
@@ -134,6 +156,10 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
         raise AssertionError(f"{fname} should not contain proxy groups, got {pg_count}")
     if expect_ads and reject_count < HARD_MINIMUMS["adblock_rules"]:
         raise AssertionError(f"{fname} expected >= {HARD_MINIMUMS['adblock_rules']} adblock rules, got {reject_count}")
+    if expect_ads:
+        for req_ad in REQUIRED_FOREIGN_REJECTS:
+            if f",{req_ad},REJECT" not in text:
+                raise AssertionError(f"{fname} missing required foreign adblock rule: {req_ad}")
     if not expect_ads and reject_count > 0:
         raise AssertionError(f"{fname} base edition unexpectedly contains {reject_count} REJECT rules")
 
@@ -164,10 +190,14 @@ def check_shrinkage() -> None:
         return
 
     prev = json.loads(prev_path.read_text(encoding="utf-8"))
+    same_ad_scope = prev.get("adblock_scope") == cur.get("adblock_scope")
     prev_flat: dict[str, int] = {
         "mirrored_rulesets": int(prev.get("mirrored_rulesets", 0)),
-        "adblock_rules": int(prev.get("adblock_rules", 0)),
     }
+    if same_ad_scope:
+        prev_flat["adblock_rules"] = int(prev.get("adblock_rules", 0))
+    else:
+        print(f"[INFO] adblock_scope changed ({prev.get('adblock_scope')} -> {cur.get('adblock_scope')}); skipping cross-scope adblock delta check.")
     for k, v in (prev.get("core_ruleset_counts") or {}).items():
         prev_flat[k] = int(v)
 
