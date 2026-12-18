@@ -1,6 +1,6 @@
 # SupplementProxy.list — Auto-compiled daily from ACL4SSR Proxy/GFW + GFWList
 # Excludes any domain already covered by upstream RULE-SETs.
-# Total: 92
+# Total: 93
 DOMAIN-SUFFIX,51papaya.com
 DOMAIN-SUFFIX,666pool.cn
 DOMAIN-SUFFIX,85.17.73.31
@@ -50,6 +50,7 @@ DOMAIN-SUFFIX,kissbbao.cn
 DOMAIN-SUFFIX,lifesitenews.com
 DOMAIN-SUFFIX,lightnovel.cn
 DOMAIN-SUFFIX,master-insight.com
+DOMAIN-SUFFIX,mobilism.org
 DOMAIN-SUFFIX,moneynet.com.tw
 DOMAIN-SUFFIX,moomoobull.com
 DOMAIN-SUFFIX,my-formosa.com.tw

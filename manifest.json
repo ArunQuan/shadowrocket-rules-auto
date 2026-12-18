@@ -1,17 +1,17 @@
 {
-  "built_at_utc": "2026-12-17T11:32:08Z",
+  "built_at_utc": "2026-12-18T06:31:21Z",
   "adblock_scope": "foreign-only",
   "mirrored_rulesets": 34,
   "core_ruleset_counts": {
-    "China": 109028,
+    "China": 108696,
     "Global": 29752,
     "Apple": 1617,
     "AI": 279
   },
   "supplement_direct": 1760,
-  "supplement_proxy": 92,
-  "adblock_rules": 56163,
-  "domestic_adblock_stripped": 1342,
+  "supplement_proxy": 93,
+  "adblock_rules": 56560,
+  "domestic_adblock_stripped": 1321,
   "custom_rules": 0,
   "outputs": [
     "lazy-dns.conf",
