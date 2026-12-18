@@ -1,21 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/China/China.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: China
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: 中国
-# UPDATED: 2026-12-18
-# UPSTREAM: 2026-12-18
-# DOMAIN: 6
-# DOMAIN-KEYWORD: 5
-# DOMAIN-SUFFIX: 108635
-# DOMAIN-WILDCARD: 1
-# IP-CIDR: 15
-# URL-REGEX: 3
-# USER-AGENT: 31
-# TOTAL: 108696
-# SOURCES: acl4ssr, dlc, fork, handmade, loyalsoldier, quixoticheart
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/China/China.list
+# Auto-synced daily: rules=108660, ip_normalized=4, noise_stripped=36
 DOMAIN,api.blipsandchitz.me
 DOMAIN,end-api.shallow.ink
 DOMAIN,end.shallow.ink
@@ -2313,7 +2297,6 @@ DOMAIN-SUFFIX,1dcdp4.com
 DOMAIN-SUFFIX,1der-ad.com
 DOMAIN-SUFFIX,1diaocha.com
 DOMAIN-SUFFIX,1diary.me
-DOMAIN-SUFFIX,1drv.ms
 DOMAIN-SUFFIX,1f11.com
 DOMAIN-SUFFIX,1fangchan.com
 DOMAIN-SUFFIX,1fly.fun
@@ -108660,43 +108643,8 @@ DOMAIN-SUFFIX,zzzzzz.me
 DOMAIN-KEYWORD,.tmall.com
 DOMAIN-KEYWORD,alicdn
 DOMAIN-KEYWORD,aliyun
-DOMAIN-KEYWORD,microsoft
 DOMAIN-KEYWORD,officecdn
-URL-REGEX,^https?://.+-mihayo\.akamaized\.net(?::\d+)?(?:/|$)
-URL-REGEX,^https?://[^/:]*.+\.awsdns-cn-[0-9][0-9]\.(biz|com|net|top)(?::\d+)?(?:/|$)
-URL-REGEX,^https?://[^/:]*.+\.awsdns-cn-[0-9][a-e0-9]\.cn(?::\d+)?(?:/|$)
 DOMAIN-WILDCARD,windows-*.net
-USER-AGENT,%E4%B8%AD%E5%9B%BD%E5%B7%A5%E5%95%86%E9%93%B6%E8%A1%8C*
-USER-AGENT,%E4%BA%AC%E4%B8%9C%E5%88%B0%E5%AE%B6*
-USER-AGENT,%E4%BC%81%E4%B8%9A%E5%BE%AE%E4%BF%A1*
-USER-AGENT,%E4%BC%98%E9%85%B7*
-USER-AGENT,%E5%8D%B3%E5%88%BB*
-USER-AGENT,%E7%BD%91%E6%98%93%E4%BA%91%E9%9F%B3%E4%B9%90*
-USER-AGENT,*Vainglory*
-USER-AGENT,AdBlock*
-USER-AGENT,Best%20Trace*
-USER-AGENT,MegaWerewolf*
-USER-AGENT,MicroMessenger%20Client
-USER-AGENT,MicroMessenger*
-USER-AGENT,MicroMessengerClient*
-USER-AGENT,Microsoft*
-USER-AGENT,Moke*
-USER-AGENT,NeteaseMusic*
-USER-AGENT,QQ*
-USER-AGENT,RemotePlay*
-USER-AGENT,TIM*
-USER-AGENT,TeamViewer*
-USER-AGENT,WeChat*
-USER-AGENT,WebTorrent*
-USER-AGENT,YYeTs*
-USER-AGENT,arrowio*
-USER-AGENT,balls*
-USER-AGENT,cmb*
-USER-AGENT,cmblife*
-USER-AGENT,eusoft_ting_en_iphone
-USER-AGENT,hearthstone*
-USER-AGENT,hide*
-USER-AGENT,ting_en
 IP-CIDR,1.255.62.0/24,no-resolve
 IP-CIDR,101.32.96.0/20,no-resolve
 IP-CIDR,101.32.118.0/23,no-resolve
@@ -108708,7 +108656,7 @@ IP-CIDR,183.128.0.0/11,no-resolve
 IP-CIDR,185.188.32.0/22,no-resolve
 IP-CIDR,203.205.238.0/23,no-resolve
 IP-CIDR,203.205.254.0/23,no-resolve
-IP-CIDR,2a0b:b580::/48,no-resolve
-IP-CIDR,2a0b:b581::/48,no-resolve
-IP-CIDR,2a0b:b582::/48,no-resolve
-IP-CIDR,2a0b:b583::/48,no-resolve
+IP-CIDR6,2a0b:b580::/48,no-resolve
+IP-CIDR6,2a0b:b581::/48,no-resolve
+IP-CIDR6,2a0b:b582::/48,no-resolve
+IP-CIDR6,2a0b:b583::/48,no-resolve

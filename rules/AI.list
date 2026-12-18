@@ -1,20 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/AI/AI.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: AI
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: 合并自 CategoryAi!cn、CategoryAiChat!cn（DLC 的 AI 分类）
-# UPDATED: 2026-12-17
-# UPSTREAM: 2026-12-17
-# DOMAIN: 58
-# DOMAIN-KEYWORD: 2
-# DOMAIN-SUFFIX: 213
-# IP-ASN: 1
-# IP-CIDR: 4
-# URL-REGEX: 1
-# TOTAL: 279
-# SOURCES: acl4ssr, dlc, fmz200, fork, handmade
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/AI/AI.list
+# Auto-synced daily: rules=278, ip_normalized=1, noise_stripped=1
 DOMAIN,ai.google.dev
 DOMAIN,aicode.clients.google.com
 DOMAIN,aicode.clients6.google.com
@@ -288,9 +273,8 @@ DOMAIN-SUFFIX,youmind.site
 DOMAIN-SUFFIX,zed.dev
 DOMAIN-KEYWORD,antigravity
 DOMAIN-KEYWORD,openai
-URL-REGEX,^https?://chatgpt-async-webps-prod-\S+-\d+\.webpubsub\.azure\.com(?::\d+)?(?:/|$)
 IP-CIDR,24.199.123.28/32,no-resolve
 IP-CIDR,64.23.132.171/32,no-resolve
 IP-CIDR,160.79.104.0/21,no-resolve
 IP-ASN,20473,no-resolve
-IP-CIDR,2607:6bc0::/32,no-resolve
+IP-CIDR6,2607:6bc0::/32,no-resolve

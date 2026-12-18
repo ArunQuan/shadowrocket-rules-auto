@@ -1,19 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Facebook/Facebook.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: Facebook
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: Facebook 相关域名与 IP规则
-# ICON: https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/cb/e6/2a/cbe62afe-8cc1-107e-cd5b-d3f77caf6210/Icon-Production-0-0-1x_U007epad-0-1-0-sRGB-85-220.png/512x512bb.jpg
-# UPDATED: 2026-12-01
-# UPSTREAM: 2026-10-27
-# DOMAIN-KEYWORD: 2
-# DOMAIN-SUFFIX: 548
-# IP-ASN: 1
-# IP-CIDR: 33
-# TOTAL: 584
-# SOURCES: acl4ssr, dlc, fork
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Facebook/Facebook.list
+# Auto-synced daily: rules=584, ip_normalized=0, noise_stripped=0
 DOMAIN-SUFFIX,aboutfacebook.com
 DOMAIN-SUFFIX,accessfacebookfromschool.com
 DOMAIN-SUFFIX,accountkit.com

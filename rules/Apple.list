@@ -1,21 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Apple/Apple.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: Apple
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: Apple 相关域名与 IP规则
-# ICON: https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/7b/83/16/7b831651-30d2-55a7-aabe-a0d6053df222/AppIcon-0-1x_U007epad-0-0-0-1-0-0-85-220-0.png/512x512bb.jpg
-# UPDATED: 2026-12-02
-# UPSTREAM: 2026-12-01
-# DOMAIN: 2
-# DOMAIN-KEYWORD: 6
-# DOMAIN-SUFFIX: 1557
-# DOMAIN-WILDCARD: 15
-# IP-CIDR: 14
-# USER-AGENT: 23
-# TOTAL: 1617
-# SOURCES: acl4ssr, dlc, fork, quixoticheart
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Apple/Apple.list
+# Auto-synced daily: rules=1594, ip_normalized=4, noise_stripped=23
 DOMAIN,notary-submissions-prod.s3-accelerate.amazonaws.com
 DOMAIN,notary-submissions-prod.s3.us-west-2.amazonaws.com
 DOMAIN-SUFFIX,100beatscheap.com
@@ -1596,29 +1580,6 @@ DOMAIN-WILDCARD,ipod.*
 DOMAIN-WILDCARD,macbook.*
 DOMAIN-WILDCARD,macbookair.*
 DOMAIN-WILDCARD,macbookpro.*
-USER-AGENT,*FindMyiPhone?
-USER-AGENT,*Music?
-USER-AGENT,*WeatherFoundation*
-USER-AGENT,*com.apple.Maps?
-USER-AGENT,*com.apple.mobileme.fmip1
-USER-AGENT,AppleNews*
-USER-AGENT,AppleTV*
-USER-AGENT,FMDClient*
-USER-AGENT,FMFD*
-USER-AGENT,FindMyFriends*
-USER-AGENT,FindMyiPhone*
-USER-AGENT,Maps*
-USER-AGENT,Music*
-USER-AGENT,Wallet*
-USER-AGENT,com.apple.Maps
-USER-AGENT,com.apple.appstored*
-USER-AGENT,com.apple.news*
-USER-AGENT,com.apple.trustd*
-USER-AGENT,com.apple.tv*
-USER-AGENT,fmflocatord*
-USER-AGENT,geod*
-USER-AGENT,locationd*
-USER-AGENT,passd*
 IP-CIDR,17.0.0.0/8,no-resolve
 IP-CIDR,63.92.224.0/19,no-resolve
 IP-CIDR,65.199.22.0/23,no-resolve
@@ -1629,7 +1590,7 @@ IP-CIDR,144.178.48.0/20,no-resolve
 IP-CIDR,192.35.50.0/24,no-resolve
 IP-CIDR,198.183.17.0/24,no-resolve
 IP-CIDR,205.180.175.0/24,no-resolve
-IP-CIDR,2403:300::/32,no-resolve
-IP-CIDR,2620:149::/32,no-resolve
-IP-CIDR,2a01:b740::/32,no-resolve
-IP-CIDR,2a01:b747::/32,no-resolve
+IP-CIDR6,2403:300::/32,no-resolve
+IP-CIDR6,2620:149::/32,no-resolve
+IP-CIDR6,2a01:b740::/32,no-resolve
+IP-CIDR6,2a01:b747::/32,no-resolve

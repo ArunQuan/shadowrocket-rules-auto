@@ -1,18 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/TikTok/TikTok.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: TikTok
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: TikTok 相关域名规则
-# UPDATED: 2026-12-02
-# UPSTREAM: 2026-11-21
-# DOMAIN: 8
-# DOMAIN-KEYWORD: 3
-# DOMAIN-SUFFIX: 51
-# USER-AGENT: 1
-# TOTAL: 63
-# SOURCES: acl4ssr, dlc, fork, lmfirefly
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/TikTok/TikTok.list
+# Auto-synced daily: rules=61, ip_normalized=0, noise_stripped=2
 DOMAIN,lf16-effectcdn.byteeffecttos-g.com
 DOMAIN,lf16-pkgcdn.pitaya-clientai.com
 DOMAIN,p16-tiktokcdn-com.akamaized.net
@@ -38,7 +25,6 @@ DOMAIN-SUFFIX,marscode.com
 DOMAIN-SUFFIX,muscdn.com
 DOMAIN-SUFFIX,musical.ly
 DOMAIN-SUFFIX,sgpstatp.com
-DOMAIN-SUFFIX,snssdk.com
 DOMAIN-SUFFIX,tik-tokapi.com
 DOMAIN-SUFFIX,tiktok-minis.com
 DOMAIN-SUFFIX,tiktok-row.net
@@ -75,4 +61,3 @@ DOMAIN-SUFFIX,ttwstatic.com
 DOMAIN-KEYWORD,-tiktokcdn-com
 DOMAIN-KEYWORD,tiktok
 DOMAIN-KEYWORD,tiktokcdn
-USER-AGENT,TikTok*

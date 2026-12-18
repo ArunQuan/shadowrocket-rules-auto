@@ -2,18 +2,24 @@
 
 自托管的 **iOS Shadowrocket（小火箭）** 全自动 DNS 防泄露分流规则仓库，综合权威上游规则、严密 DNS 防泄露与苹果国内外双账号优化，**全部规则表镜像自托管在本仓库内**（彻底不怕第三方个人仓库删库）。
 
-## 核心特性
+## 核心特性（v3 架构升级）
 
-- **精准国内外分流**：确定的国内域名 + 服务器在国内（`GEOIP,CN`）→ **走国内直连**；国外域名 + 未知/不确定流量 → **走国外代理（`FINAL,PROXY,force-remote-dns`）**。
-- **严密防 DNS 泄露**：
-  - 未知域名预解析通过代理隧道访问 Cloudflare / Google DoH（`#proxy`），不经过国内 DNS；
-  - 国内直连与节点域名解析走阿里 / 腾讯加密 DoH，禁止回落系统 DNS（`dns-fallback-system = false`）；
-  - 全部镜像 `rules/*.list` 中的 IP 类规则强制补齐 `,no-resolve`，每次构建由 `scripts/verify.py` 自动断言审计。
-- **苹果国内外双账号友好**：
-  - 常规 App Store 下载 CDN、系统更新、国内 iCloud 默认走国内直连（满速下载、不浪费节点流量）；
-  - 纯海外苹果专属服务（Apple TV+、Apple News、Apple Intelligence、外区 Podcasts）通过 `rules/AppleOverseas.list` 自动走代理；
-  - **含策略组版**内置独立的 **`苹果服务`** 策略组（默认 `DIRECT`，美区 Apple ID 绑卡/消费时首页 1 秒切至国外节点，用完切回即可）。
-- **免证书仅去国外广告（国内零误杀）**：去广告版在构建时自动剔除全部 `.cn` 及国内 App / 图片 CDN / 国内大厂相关的拦截规则，**绝不影响国内短视频、图片、微信、外卖与银行等正常使用**，仅屏蔽海外网站广告，且无需安装 HTTPS 解密证书（MITM）。
+- **精准分层分流（对标 Sukka / Aethersailor 黄金顺序）**：
+  - `Lan` 局域网域名与私有 IP 置顶直连，零额外遍历开销；
+  - `SteamCN` 与 `MicrosoftCN`（微软更新/Office CDN/联网检测）独立强制直连，告别游戏/系统更新烧光 VPS 流量；
+  - 国内生态（抖音/小红书/微信/B站/淘宝/百度/`China.list` + 短视频图片 CDN 守护集）全部排在去广告与 `Global.list` 之前直连；
+  - 未知域名经远程 DoH 解析后按 `GEOIP,CN,DIRECT` 二次判断，国外及不确定流量走 `FINAL,PROXY,force-remote-dns`。
+- **严密防 DNS 泄露 & 零自举延迟（纯 IP 形态 DoH）**：
+  - `dns-server` 与 `fallback-dns-server` 均使用代理隧道纯 IP 加密 DoH（`1.1.1.1` / `8.8.8.8` `#proxy`），彻底堵死超时回退到国内 DNS 的泄露与污染风险；
+  - `direct-dns-server` 与 `proxy-dns-server` 使用国内纯 IP 加密 DoH（阿里 `223.5.5.5` / 腾讯 `1.12.12.12`），消除域名型 DoH 冷启动自举卡顿；
+  - 禁止回落系统 DNS（`dns-fallback-system = false`、`allow-dns-all = false`、`allow-dns-svcb = false`、`block-quic = all-proxy`），全部 IP 规则自动补齐 `,no-resolve` 并修复 IPv6 标注与异常规则。
+- **苹果国内外双账号解耦**：
+  - 新增独立 **`苹果海外`** 策略组（默认 `PROXY`，可单指美国节点），专门接管 Apple TV+、Apple News、Apple Intelligence、外区 Podcasts；
+  - 常规 **`苹果服务`** 策略组默认 `DIRECT`（App Store 下载 CDN、系统更新、国区 iCloud 满速不费流量），且移除 `[Host]` 中宽泛的 `*.apple.com = server:system`，避免污染海外苹果服务；
+  - 地区 `url-test` 全部升级为 `tolerance=50`，消除 1ms 抖动引发的频繁切节点与 AI/支付掉线。
+- **超轻量外置去广告（iOS 50MB 内存安全 + 国内零误杀）**：
+  - 彻底告别旧版 2.3MB / 5.6 万条内联广告导致的小火箭 OOM 闪退；改用 **Peter Lowe's Adservers + Sukka `reject_non_ip` + AWAvenue 秋风广告规则 + 纯海外核心广告网络**，经国内全量剔除与折叠生成约 **~3,600 条 / ~85KB 外置 `rules/AdBlockForeign.list`**，主配置文件仅约 **23KB**（瘦身 99%）；
+  - 排在所有国内直连规则之后，**100% 杜绝国内短视频、图片、微信、外卖、银行误杀**，免安装 MITM 证书。
 
 ---
 
@@ -76,9 +82,10 @@
 ## 更新说明与上游数据源
 
 - 每日北京时间 **09:15** 通过 GitHub Actions 自动同步权威公开上游：
-  - `Johnshall/Shadowrocket-ADBlock-Rules-Forever`（`lazy.conf` / `lazy_group.conf` / `sr_ad_only.conf`）
-  - `SynlenceLab/SynlenceRule`（全部细分规则表，全量镜像至 `rules/` 并补全 `,no-resolve`）
-  - `v2fly/domain-list-community` + `ACL4SSR/ACL4SSR` + `gfwlist/gfwlist`（每日编译直连/代理补集，代理证据一票否决直连）
+  - `Johnshall/Shadowrocket-ADBlock-Rules-Forever`（基础骨架与策略组模板）
+  - `SynlenceLab/SynlenceRule`（全部细分规则表，全量镜像至 `rules/` 并清洗噪声、规范 IPv6/IP-CIDR、补齐 `,no-resolve`）
+  - `Peter Lowe's Adservers` + `SukkaW/Surge`（`ruleset.skk.moe`：`microsoft_cdn`、`reject_non_ip`）+ `TG-Twilight/AWAvenue-Ads-Rule`
+  - `v2fly/domain-list-community` + `ACL4SSR/ACL4SSR` + `gfwlist/gfwlist`（每日编译直连/代理补集 + 国内图片 CDN 守护集）
 - **本地更新方式**：内部 `rules/*.list` 规则表会由小火箭自动刷新；如需更新主 `.conf` 文件本身，进「配置 → 远程文件」点一下地址选「使用配置」即可。
 
 ## 自定义规则

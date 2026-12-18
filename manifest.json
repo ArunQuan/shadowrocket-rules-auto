@@ -1,17 +1,20 @@
 {
-  "built_at_utc": "2026-12-18T06:31:21Z",
-  "adblock_scope": "foreign-only",
+  "schema_version": 3,
+  "built_at_utc": "2026-12-18T07:02:52Z",
+  "adblock_scope": "foreign-only-lightweight-ruleset",
   "mirrored_rulesets": 34,
   "core_ruleset_counts": {
-    "China": 108696,
-    "Global": 29752,
-    "Apple": 1617,
-    "AI": 279
+    "China": 108660,
+    "Global": 24460,
+    "Apple": 1594,
+    "AI": 278
   },
-  "supplement_direct": 1760,
-  "supplement_proxy": 93,
-  "adblock_rules": 56560,
-  "domestic_adblock_stripped": 1321,
+  "microsoft_cn_rules": 56,
+  "global_deduped": 5246,
+  "supplement_direct": 79,
+  "supplement_proxy": 78,
+  "adblock_rules": 3684,
+  "domestic_adblock_stripped": 988,
   "custom_rules": 0,
   "outputs": [
     "lazy-dns.conf",

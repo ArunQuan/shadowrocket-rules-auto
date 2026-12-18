@@ -1,19 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/BiliBili/BiliBili.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: BiliBili
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: 哔哩哔哩
-# ICON: https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/c5/40/7d/c5407dd6-c2b8-978a-5e63-2bf83869186a/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.jpg
-# UPDATED: 2026-12-01
-# UPSTREAM: 2026-11-21
-# DOMAIN: 53
-# DOMAIN-SUFFIX: 67
-# IP-CIDR: 8
-# USER-AGENT: 4
-# TOTAL: 132
-# SOURCES: acl4ssr, dlc, fork, lmfirefly
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/BiliBili/BiliBili.list
+# Auto-synced daily: rules=128, ip_normalized=0, noise_stripped=4
 DOMAIN,0gr4uqmtt8y41hcjsgrzdrc31.ourdvsss.com
 DOMAIN,0gr4uqmtt8y41hcjsgrzdrc3s.ourdvsss.com
 DOMAIN,0gr4uqmtt8y41hcjsgrzdrc3z.ourdvsss.com
@@ -134,10 +120,6 @@ DOMAIN-SUFFIX,updream.cn
 DOMAIN-SUFFIX,upos-hz-mirrorakam.akamaized.net
 DOMAIN-SUFFIX,uposdash-302-bilivideo.yfcdn.net
 DOMAIN-SUFFIX,yo9.com
-USER-AGENT,*bili*
-USER-AGENT,Bilibili*
-USER-AGENT,bili*
-USER-AGENT,bili-inter*
 IP-CIDR,106.75.74.76/32,no-resolve
 IP-CIDR,111.206.25.147/32,no-resolve
 IP-CIDR,119.3.238.64/32,no-resolve

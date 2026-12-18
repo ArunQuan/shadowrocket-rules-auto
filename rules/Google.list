@@ -1,21 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Google/Google.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: Google
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: Google 相关域名与 IP规则
-# ICON: https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/58/80/2c/58802c5d-b492-89d5-62f9-1cd04ea84077/AppIcon-0-0-1x_U007epad-0-0-0-1-0-0-sRGB-85-220.png/512x512bb.jpg
-# UPDATED: 2026-12-15
-# UPSTREAM: 2026-12-15
-# DOMAIN: 1
-# DOMAIN-KEYWORD: 3
-# DOMAIN-SUFFIX: 882
-# IP-CIDR: 5
-# URL-REGEX: 2
-# USER-AGENT: 3
-# TOTAL: 896
-# SOURCES: acl4ssr, dlc, fork
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Google/Google.list
+# Auto-synced daily: rules=891, ip_normalized=1, noise_stripped=5
 DOMAIN,google-ohttp-relay-safebrowsing.fastly-edge.com
 DOMAIN-SUFFIX,0emm.com
 DOMAIN-SUFFIX,1e100.net
@@ -902,13 +886,8 @@ DOMAIN-SUFFIX,zynamics.com
 DOMAIN-KEYWORD,appspot
 DOMAIN-KEYWORD,blogspot
 DOMAIN-KEYWORD,recaptcha
-URL-REGEX,^https?://r+[0-9]+(---|\.)sn-(2x3|ni5|j5o)\w{5}\.googlevideo\.com(?::\d+)?(?:/|$)
-URL-REGEX,^https?://r+[0-9]+(---|\.)sn-(2x3|ni5|j5o)\w{5}\.xn--ngstr-lra8j\.com(?::\d+)?(?:/|$)
-USER-AGENT,%E4%BA%91%E7%AB%AF%E7%A1%AC%E7%9B%98*
-USER-AGENT,*com.google.Drive*
-USER-AGENT,Google.Drive*
 IP-CIDR,74.125.0.0/16,no-resolve
 IP-CIDR,172.110.32.0/21,no-resolve
 IP-CIDR,173.194.0.0/16,no-resolve
 IP-CIDR,216.73.80.0/20,no-resolve
-IP-CIDR,2620:120:e000::/40,no-resolve
+IP-CIDR6,2620:120:e000::/40,no-resolve

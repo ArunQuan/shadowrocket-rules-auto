@@ -1,18 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Disney/Disney.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: Disney
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: Disney 相关域名规则
-# ICON: https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/f3/fd/39/f3fd39ca-432e-c71d-e0eb-23117ae2a043/AppIcon-0-0-1x_U007emarketing-0-6-0-85-220.png/512x512bb.jpg
-# UPDATED: 2026-12-02
-# UPSTREAM: 2026-11-21
-# DOMAIN-SUFFIX: 234
-# URL-REGEX: 1
-# USER-AGENT: 1
-# TOTAL: 236
-# SOURCES: acl4ssr, dlc, fork, lmfirefly
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Disney/Disney.list
+# Auto-synced daily: rules=234, ip_normalized=0, noise_stripped=2
 DOMAIN-SUFFIX,112263.com
 DOMAIN-SUFFIX,20thcenturystudios.com
 DOMAIN-SUFFIX,20thcenturystudios.com.au
@@ -247,5 +234,3 @@ DOMAIN-SUFFIX,waltdisneystudios.com
 DOMAIN-SUFFIX,watchdisneyfe.com
 DOMAIN-SUFFIX,watchespn.com
 DOMAIN-SUFFIX,wwwhuluplus.com
-URL-REGEX,^https?://hses[1-7]?\.akamaized\.net(?::\d+)?(?:/|$)
-USER-AGENT,Disney+*

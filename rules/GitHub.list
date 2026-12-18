@@ -1,18 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/GitHub/GitHub.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: GitHub
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: GitHub 相关域名规则
-# ICON: https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/e5/24/6e/e5246ef1-4139-5811-732c-96b935c52715/AppIcon-0-0-1x_U007emarketing-0-9-0-0-sRGB-85-220.png/512x512bb.jpg
-# UPDATED: 2026-12-01
-# UPSTREAM: 2026-10-27
-# DOMAIN: 28
-# DOMAIN-KEYWORD: 1
-# DOMAIN-SUFFIX: 36
-# TOTAL: 65
-# SOURCES: acl4ssr, dlc, fork
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/GitHub/GitHub.list
+# Auto-synced daily: rules=65, ip_normalized=0, noise_stripped=0
 DOMAIN,copilotprodattachments.blob.core.windows.net
 DOMAIN,github-api.arkoselabs.com
 DOMAIN,github-production-release-asset-2e65be.s3.amazonaws.com

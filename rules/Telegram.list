@@ -1,20 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Telegram/Telegram.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: Telegram
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: Telegram 相关域名与 IP规则
-# ICON: https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/a2/b4/86/a2b486e2-ce24-b4d9-7ead-e339530a125b/AppIcon-0-0-1x_U007ephone-0-1-0-85-220.jpeg/512x512bb.jpg
-# UPDATED: 2026-12-01
-# UPSTREAM: 2026-10-27
-# DOMAIN: 3
-# DOMAIN-KEYWORD: 2
-# DOMAIN-SUFFIX: 27
-# IP-ASN: 5
-# IP-CIDR: 13
-# TOTAL: 50
-# SOURCES: acl4ssr, dlc, fork, quixoticheart
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Telegram/Telegram.list
+# Auto-synced daily: rules=50, ip_normalized=4, noise_stripped=0
 DOMAIN,api.imem.app
 DOMAIN,api.iturrit.com
 DOMAIN,api.swiftgram.app
@@ -61,7 +46,7 @@ IP-ASN,59930,no-resolve
 IP-ASN,62014,no-resolve
 IP-ASN,62041,no-resolve
 IP-ASN,211157,no-resolve
-IP-CIDR,2001:67c:4e8::/48,no-resolve
-IP-CIDR,2001:b28:f23c::/47,no-resolve
-IP-CIDR,2001:b28:f23f::/48,no-resolve
-IP-CIDR,2a0a:f280::/29,no-resolve
+IP-CIDR6,2001:67c:4e8::/48,no-resolve
+IP-CIDR6,2001:b28:f23c::/47,no-resolve
+IP-CIDR6,2001:b28:f23f::/48,no-resolve
+IP-CIDR6,2a0a:f280::/29,no-resolve

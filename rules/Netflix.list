@@ -1,22 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Netflix/Netflix.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: Netflix
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: Netflix 相关域名与 IP规则
-# ICON: https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/88/de/e7/88dee73b-8607-5efc-bc69-4b9a75b47d8f/NetflixAlternate3-0-0-1x_U007epad-0-1-0-0-85-220.png/512x512bb.jpg
-# UPDATED: 2026-12-02
-# UPSTREAM: 2026-11-21
-# DOMAIN: 2
-# DOMAIN-KEYWORD: 4
-# DOMAIN-SUFFIX: 30
-# DOMAIN-WILDCARD: 1
-# IP-CIDR: 1120
-# URL-REGEX: 4
-# USER-AGENT: 1
-# TOTAL: 1162
-# SOURCES: acl4ssr, dlc, fork, lmfirefly
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Netflix/Netflix.list
+# Auto-synced daily: rules=1157, ip_normalized=4, noise_stripped=5
 DOMAIN,e13252.dscg.akamaiedge.net
 DOMAIN,h-netflix.online-metrix.net
 DOMAIN-SUFFIX,cookielaw.org
@@ -53,12 +36,7 @@ DOMAIN-KEYWORD,apiproxy-device-prod-nlb-
 DOMAIN-KEYWORD,dualstack.apiproxy-
 DOMAIN-KEYWORD,dualstack.ichnaea-web-
 DOMAIN-KEYWORD,netflixdnstest
-URL-REGEX,^https?://[^/:]*(^|\.)apiproxy-device-prod-nlb-.+\.amazonaws\.com(?::\d+)?(?:/|$)
-URL-REGEX,^https?://[^/:]*(^|\.)apiproxy-website-nlb-prod-.+\.amazonaws\.com(?::\d+)?(?:/|$)
-URL-REGEX,^https?://[^/:]*(^|\.)dualstack\.apiproxy-.+\.amazonaws\.com(?::\d+)?(?:/|$)
-URL-REGEX,^https?://[^/:]*(^|\.)dualstack\.ichnaea-web-.+\.amazonaws\.com(?::\d+)?(?:/|$)
 DOMAIN-WILDCARD,netflixdnstest*.com
-USER-AGENT,Argo*
 IP-CIDR,3.0.5.32/29,no-resolve
 IP-CIDR,3.0.5.224/27,no-resolve
 IP-CIDR,3.6.70.76/30,no-resolve
@@ -1175,7 +1153,7 @@ IP-CIDR,208.75.76.0/22,no-resolve
 IP-CIDR,210.0.153.0/24,no-resolve
 IP-CIDR,218.102.32.0/19,no-resolve
 IP-CIDR,219.76.0.0/17,no-resolve
-IP-CIDR,2607:fb10::/32,no-resolve
-IP-CIDR,2620:10c:7000::/44,no-resolve
-IP-CIDR,2a00:86c0::/32,no-resolve
-IP-CIDR,2a03:5640::/32,no-resolve
+IP-CIDR6,2607:fb10::/32,no-resolve
+IP-CIDR6,2620:10c:7000::/44,no-resolve
+IP-CIDR6,2a00:86c0::/32,no-resolve
+IP-CIDR6,2a03:5640::/32,no-resolve

@@ -1,18 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Game/Game.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: Game
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: 合并自 CategoryGames（内容相同，仅保留 Game）
-# ICON: https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/84/bb/56/84bb560c-395e-de01-128e-8bd5c1e6806b/AppIcon-1x_U007emarketing-0-8-0-85-220-0.png/512x512bb.jpg
-# UPDATED: 2026-12-02
-# UPSTREAM: 2025-06-05
-# DOMAIN: 96
-# DOMAIN-SUFFIX: 1092
-# URL-REGEX: 4
-# TOTAL: 1192
-# SOURCES: dlc
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Game/Game.list
+# Auto-synced daily: rules=1188, ip_normalized=0, noise_stripped=4
 DOMAIN,a.ppy.sh
 DOMAIN,a4e8s8k3.map2.ssl.hwcdn.net
 DOMAIN,assets.ppy.sh
@@ -1201,7 +1188,3 @@ DOMAIN-SUFFIX,zx.com
 DOMAIN-SUFFIX,zynga.com
 DOMAIN-SUFFIX,zyngaplayersupport.com
 DOMAIN-SUFFIX,zyngapoker.com
-URL-REGEX,^https?://.+-mihayo\.akamaized\.net(?::\d+)?(?:/|$)
-URL-REGEX,^https?://cdn\d-epicgames-\d+\.file\.myqcloud\.com(?::\d+)?(?:/|$)
-URL-REGEX,^https?://epicgames-download\d-\d+\.file\.myqcloud\.com(?::\d+)?(?:/|$)
-URL-REGEX,^https?://epicgames-download\d\.akamaized\.net(?::\d+)?(?:/|$)

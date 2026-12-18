@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Build 4 self-hosted, DNS-leak-proof Shadowrocket configs from authoritative upstreams.
+"""Build 4 self-hosted, OOM-safe, DNS-leak-proof Shadowrocket configs (v3 architecture).
 
 Outputs:
   - lazy-dns.conf          (no proxy-group, base)
-  - lazy-dns-ad.conf       (no proxy-group, with embedded MITM-free adblock)
+  - lazy-dns-ad.conf       (no proxy-group, with lightweight foreign-only AdBlock RULE-SET)
   - lazy-dns-group.conf    (with proxy-group, base)
-  - lazy-dns-group-ad.conf (with proxy-group, with embedded MITM-free adblock)
-  - rules/*.list           (mirrored upstream RULE-SETs with guaranteed no-resolve on all IP rules)
+  - lazy-dns-group-ad.conf (with proxy-group, with lightweight foreign-only AdBlock RULE-SET)
+  - rules/*.list           (sanitized mirrored RULE-SETs with guaranteed no-resolve on all IP rules)
+  - rules/MicrosoftCN.list (domestic Microsoft update/CDN direct offload)
+  - rules/AdBlockForeign.list (lightweight, domestic-stripped foreign adblock RULE-SET)
   - rules/SupplementDirect.list & rules/SupplementProxy.list (daily diff supplements)
   - qrcodes/*.png          (QR codes for direct scanning in Shadowrocket)
   - manifest.json
@@ -32,15 +34,29 @@ REPO_RAW_BASE = "https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-a
 
 UPSTREAM_LAZY = "https://johnshall.github.io/Shadowrocket-ADBlock-Rules-Forever/lazy.conf"
 UPSTREAM_LAZY_GROUP = "https://johnshall.github.io/Shadowrocket-ADBlock-Rules-Forever/lazy_group.conf"
-UPSTREAM_AD_ONLY = "https://johnshall.github.io/Shadowrocket-ADBlock-Rules-Forever/sr_ad_only.conf"
+
+# High-precision, low-false-positive upstream sources
+SUKKA_MICROSOFT_CDN = "https://ruleset.skk.moe/List/non_ip/microsoft_cdn.conf"
+SUKKA_REJECT_NON_IP = "https://ruleset.skk.moe/List/non_ip/reject.conf"
+SUKKA_REJECT_NO_DROP = "https://ruleset.skk.moe/List/non_ip/reject-no-drop.conf"
+SUKKA_REJECT_DROP = "https://ruleset.skk.moe/List/non_ip/reject-drop.conf"
+PETER_LOWE_ADSERVERS = (
+    "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=nohtml&showintro=0&mimetype=plaintext"
+)
+AWAVENUE_SURGE_RULESET = (
+    "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/main/Filters/"
+    "AWAvenue-Ads-Rule-Surge-RULE-SET.list"
+)
 
 ACL4SSR_CHINA_DOMAIN = "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list"
 ACL4SSR_PROXY_LITE = "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyLite.list"
 ACL4SSR_GFW = "https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyGFWlist.list"
 GFWLIST_URL = "https://raw.githubusercontent.com/gfwlist/gfwlist/master/gfwlist.txt"
 
-PROXY_DOH = "https://cloudflare-dns.com/dns-query#proxy,https://dns.google/dns-query#proxy"
-CN_DOH = "https://dns.alidns.com/dns-query,https://doh.pub/dns-query"
+# Pure-IP encrypted DoH eliminates bootstrap DNS chicken-and-egg latency and prevents fallback leaks.
+PROXY_DOH = "https://1.1.1.1/dns-query#proxy,https://8.8.8.8/dns-query#proxy"
+PROXY_FALLBACK_DOH = "https://8.8.8.8/dns-query#proxy,https://1.1.1.1/dns-query#proxy"
+CN_DOH = "https://223.5.5.5/dns-query,https://1.12.12.12/dns-query"
 
 REGION_REGEX_EXTRAS = {
     "香港节点": ["HKG", "HK-", "_HK", "HongKong"],
@@ -57,16 +73,230 @@ REGION_REGEX_EXTRAS = {
     ],
 }
 
+PRIVATE_IP_DIRECT_RULES = [
+    "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
+    "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
+    "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
+    "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
+    "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
+    "IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
+    "IP-CIDR6,::1/128,DIRECT,no-resolve",
+    "IP-CIDR6,fc00::/7,DIRECT,no-resolve",
+    "IP-CIDR6,fe80::/10,DIRECT,no-resolve",
+]
+
+# Core Microsoft domestic update/CDN/connectivity domains (avoids burning VPS bandwidth on OS updates)
+MICROSOFT_CN_CORE_DOMAINS = [
+    "windowsupdate.com",
+    "update.microsoft.com",
+    "download.microsoft.com",
+    "download.windowsupdate.com",
+    "dl.delivery.mp.microsoft.com",
+    "tlu.dl.delivery.mp.microsoft.com",
+    "officecdn.microsoft.com",
+    "officecdnmac.microsoft.com",
+    "officecdn-microsoft-com.akamaized.net",
+    "storeedgefd.dsx.mp.microsoft.com",
+    "msftconnecttest.com",
+    "msftncsi.com",
+    "cn.bing.com",
+    "s-msedge.net",
+    "msecnd.net",
+]
+
+# Core Chinese short-video/image/cloud CDNs that MUST stay direct (prevents broken images in CN apps)
+DOMESTIC_CDN_GUARD_DOMAINS = [
+    "douyinpic.com",
+    "douyincdn.com",
+    "douyinvod.com",
+    "douyinstatic.com",
+    "byteimg.com",
+    "bytedance.com",
+    "ibytedtos.com",
+    "zjcdn.com",
+    "volccdn.com",
+    "volces.com",
+    "pstatp.com",
+    "snssdk.com",
+    "kwimgs.com",
+    "yximgs.com",
+    "kwaicdn.com",
+    "gifshow.com",
+    "xhscdn.com",
+    "xiaohongshu.com",
+    "xhslink.com",
+    "hdslb.com",
+    "bilivideo.com",
+    "biliapi.net",
+    "qpic.cn",
+    "gtimg.cn",
+    "gtimg.com",
+    "qlogo.cn",
+    "myqcloud.com",
+    "alicdn.com",
+    "aliyuncs.com",
+    "qbox.me",
+    "qiniucdn.com",
+    "clouddn.com",
+    "upyun.com",
+    "upaiyun.com",
+    "wscdns.com",
+    "wswebpic.com",
+]
+
+# Pure foreign ad networks: stripped from China.list and always present in AdBlockForeign.list
+FOREIGN_AD_CORE_DOMAINS = (
+    "doubleclick.net",
+    "doubleclick-cn.net",
+    "googlesyndication.com",
+    "googleadservices.com",
+    "adservice.google.com",
+    "app-measurement.com",
+    "app-measurement-cn.com",
+    "2mdn.net",
+    "2mdn-cn.net",
+    "admob.com",
+    "admob-cn.com",
+    "taboola.com",
+    "outbrain.com",
+    "adnxs.com",
+    "adsrvr.org",
+    "amazon-adsystem.com",
+    "criteo.com",
+    "criteo.net",
+    "pubmatic.com",
+    "openx.net",
+    "rubiconproject.com",
+    "casalemedia.com",
+    "media.net",
+    "unityads.unity3d.com",
+    "applovin.com",
+    "applvn.com",
+    "vungle.com",
+    "supersonicads.com",
+    "ironsrc.com",
+    "chartboost.com",
+    "mopub.com",
+    "smartadserver.com",
+    "indexww.com",
+    "bidswitch.net",
+    "advertising.com",
+    "adcolony.com",
+    "inmobi.com",
+    "scorecardresearch.com",
+    "quantserve.com",
+    "moatads.com",
+    "doubleverify.com",
+    "adsafeprotected.com",
+    "flurry.com",
+)
+
+# Domains wrongly embedded in upstream China.list that belong to overseas services (must not hijack proxy)
+CHINA_LIST_FORCE_STRIP = {
+    "google.cn",
+    "g.cn",
+    "1drv.ms",
+    "avail.googleflights.net",
+    "firebase-settings.crashlytics.com",
+    "clickserve.cc-dt.com",
+    "clickserver.googleads.com",
+    "dartsearch-cn.net",
+    "app-analytics-services.com",
+} | set(FOREIGN_AD_CORE_DOMAINS)
+
+DOMESTIC_RULESET_NAMES = (
+    "China.list",
+    "SupplementDirect.list",
+    "MicrosoftCN.list",
+    "SteamCN.list",
+    "DouYin.list",
+    "WeChat.list",
+    "XiaoHongShu.list",
+    "BiliBili.list",
+    "Baidu.list",
+    "DouBan.list",
+    "Sina.list",
+    "Zhihu.list",
+    "NetEaseMusic.list",
+    "Apple.list",
+    "Lan.list",
+)
+
+CN_AD_PROTECTED_KEYWORDS = (
+    "baidu", "bdstatic", "bdimg", "taobao", "tmall", "alicdn", "aliyun", "alipay", "mmstat",
+    "qq.com", "gtimg", "qpic", "qlogo", "wechat", "weixin", "tencent", "qcloud",
+    "douyin", "byteimg", "bytedance", "byted", "toutiao", "pstatp", "snssdk", "zjcdn", "volccdn", "volces",
+    "kuaishou", "kwimgs", "yximgs", "gifshow", "kwaicdn",
+    "xiaohongshu", "xhscdn", "xhslink", "bilibili", "hdslb", "bilivideo", "biliapi",
+    "weibo", "sina", "zhihu", "douban", "meituan", "dianping", "pinduoduo", "pddpic", "yangkeduo",
+    "jd.com", "360buy", "163.com", "126.net", "netease", "youku", "ykimg", "iqiyi", "qy.net", "mgtv",
+    "sohu", "ifeng", "qihoo", "huawei", "hicloud", "xiaomi", "miui", "mi.com", "oppo", "heytap", "vivo",
+    "umeng", "cnzz", "getui", "igexin", "jpush", "jiguang", "sensorsdata", "growingio", "talkingdata",
+    "amap", "autonavi", "ctrip", "12306", "unionpay", "cmbchina", "icbc", "ccb", "abchina", "bankcomm",
+    "dftoutiao", "58.com", "ganji", "csdn", "jianshu", "kugou", "kuwo", "ximalaya", "wps", "kingsoft",
+)
+
+# Canonical rule ordering (Sukka / Aethersailor layered order):
+#   1. Custom -> 2. LAN -> 3. SteamCN & MicrosoftCN -> 4. AppleOverseas
+#   -> 5. Overseas Dedicated Services -> 6. Domestic Ecosystem (zero CN disruption)
+#   -> 7. Foreign-Only AdBlock (optional) -> 8. Google / Microsoft / TikTok / Global / SupplementProxy
+#   -> 9. GEOIP,CN,DIRECT -> FINAL,PROXY,force-remote-dns
+OVERSEAS_DEDICATED_RULESETS: list[tuple[str, str, str]] = [
+    ("AI.list", "AI", "PROXY"),
+    ("YouTube.list", "YouTube", "PROXY"),
+    ("Netflix.list", "Netflix", "PROXY"),
+    ("Disney.list", "Disney+", "PROXY"),
+    ("HBO.list", "Max", "PROXY"),
+    ("Spotify.list", "Spotify", "PROXY"),
+    ("Telegram.list", "Telegram", "PROXY"),
+    ("PayPal.list", "PayPal", "PROXY"),
+    ("Twitter.list", "Twitter", "PROXY"),
+    ("Facebook.list", "Facebook", "PROXY"),
+    ("Amazon.list", "Amazon", "PROXY"),
+    ("Sony.list", "游戏平台", "PROXY"),
+    ("Nintendo.list", "游戏平台", "PROXY"),
+    ("Epic.list", "游戏平台", "PROXY"),
+    ("Steam.list", "游戏平台", "PROXY"),
+    ("Game.list", "游戏平台", "PROXY"),
+    ("GitHub.list", "PROXY", "PROXY"),
+]
+
+DOMESTIC_ECOSYSTEM_RULESETS: list[tuple[str, str, str]] = [
+    ("Apple.list", "苹果服务", "DIRECT"),
+    ("BiliBili.list", "哔哩哔哩", "DIRECT"),
+    ("NetEaseMusic.list", "DIRECT", "DIRECT"),
+    ("Baidu.list", "DIRECT", "DIRECT"),
+    ("DouBan.list", "DIRECT", "DIRECT"),
+    ("WeChat.list", "DIRECT", "DIRECT"),
+    ("Sina.list", "DIRECT", "DIRECT"),
+    ("Zhihu.list", "DIRECT", "DIRECT"),
+    ("XiaoHongShu.list", "DIRECT", "DIRECT"),
+    ("DouYin.list", "DIRECT", "DIRECT"),
+    ("China.list", "DIRECT", "DIRECT"),
+    ("SupplementDirect.list", "DIRECT", "DIRECT"),
+]
+
+POST_ADBLOCK_OVERSEAS_RULESETS: list[tuple[str, str, str]] = [
+    ("Google.list", "谷歌服务", "PROXY"),
+    ("Microsoft.list", "微软服务", "PROXY"),
+    ("TikTok.list", "TikTok", "PROXY"),
+    ("Global.list", "PROXY", "PROXY"),
+    ("SupplementProxy.list", "PROXY", "PROXY"),
+]
+
 RULESET_RE = re.compile(r"^RULE-SET,(https://[^,\s]+),([^,\s]+)(?:,.*)?$")
 IP_RULE_RE = re.compile(r"^(IP-CIDR|IP-CIDR6|IP6-CIDR|IP-ASN|GEOIP),", re.I)
 DOMAIN_TOKEN_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
+IPV4_PREFIX_KW_RE = re.compile(r"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.$")
+DROP_RULE_TYPES = {"USER-AGENT", "URL-REGEX", "PROCESS-NAME"}
+SKIP_PROXY_DROP = {"www.baidu.com", "www.163.com"}
 
 
 def fetch_text(url: str, retries: int = 3) -> str:
     last_err: Exception | None = None
     for attempt in range(1, retries + 1):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (shadowrocket-rules-auto)"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (shadowrocket-rules-auto/3.0)"})
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = resp.read().decode("utf-8", errors="replace")
             if "<html" in data[:300].lower() or "<!doctype html" in data[:300].lower():
@@ -97,22 +327,99 @@ def split_sections(text: str) -> list[tuple[str, list[str]]]:
 
 
 def ensure_ip_no_resolve(line: str) -> tuple[str, bool]:
-    """Ensure every IP-based rule line carries an explicit ,no-resolve option."""
+    """Normalize IPv6 CIDR type and ensure every IP-based rule carries ,no-resolve."""
     stripped = line.strip()
     if not stripped or stripped.startswith("#") or stripped.startswith(";"):
         return line, False
     if not IP_RULE_RE.match(stripped):
         return line, False
-    # Strip inline comment if present before checking parameters
     code_part = stripped.split("#", 1)[0].strip()
     parts = [p.strip() for p in code_part.split(",")]
-    if any(p.lower() == "no-resolve" for p in parts[2:]):
-        return code_part, False
-    return f"{code_part},no-resolve", True
+    rtype = parts[0].upper()
+    changed = False
+    # Fix IPv6 addresses mistakenly tagged as IP-CIDR (found in upstream China.list)
+    if rtype == "IP-CIDR" and len(parts) >= 2 and ":" in parts[1]:
+        parts[0] = "IP-CIDR6"
+        changed = True
+    elif rtype == "IP6-CIDR":
+        parts[0] = "IP-CIDR6"
+        changed = True
+    if not any(p.lower() == "no-resolve" for p in parts[2:]):
+        parts.append("no-resolve")
+        changed = True
+    return ",".join(parts), changed
+
+
+def matches_domain_set(val: str, targets: set[str] | tuple[str, ...]) -> bool:
+    d = val.lower().strip(".")
+    return any(d == t or d.endswith(f".{t}") for t in targets)
+
+
+def sanitize_ruleset_lines(fname: str, raw_lines: list[str]) -> tuple[list[str], int, int, int]:
+    """Clean upstream ruleset lines: fix IPv6/no-resolve, convert bogus IP keywords, strip MITM-only noise."""
+    out: list[str] = []
+    seen: set[str] = set()
+    patched_ip = 0
+    cleaned_noise = 0
+    rule_count = 0
+
+    for raw in raw_lines:
+        s = raw.strip()
+        if not s or s.startswith("#") or s.startswith(";"):
+            continue
+        code = s.split("#", 1)[0].strip()
+        parts = [p.strip() for p in code.split(",")]
+        if len(parts) < 2:
+            continue
+        rtype = parts[0].upper()
+        val = parts[1].strip()
+
+        # 1. Strip rules ineffective without MITM or non-iOS (USER-AGENT / URL-REGEX / PROCESS-NAME)
+        if rtype in DROP_RULE_TYPES:
+            cleaned_noise += 1
+            continue
+
+        # 2. Convert WeChat's 233 bogus `DOMAIN-KEYWORD,101.226.129.` entries to fast IP-CIDR/24
+        if rtype == "DOMAIN-KEYWORD":
+            m_ip = IPV4_PREFIX_KW_RE.match(val)
+            if m_ip:
+                octets = [int(m_ip.group(i)) for i in (1, 2, 3)]
+                if all(0 <= o <= 255 for o in octets):
+                    norm = f"IP-CIDR,{octets[0]}.{octets[1]}.{octets[2]}.0/24,no-resolve"
+                    if norm not in seen:
+                        seen.add(norm)
+                        out.append(norm)
+                        rule_count += 1
+                    patched_ip += 1
+                    continue
+
+        # 3. File-specific hygiene to eliminate known cross-list hijacks
+        if fname == "China.list":
+            if rtype == "DOMAIN-KEYWORD" and val.lower() == "microsoft":
+                cleaned_noise += 1
+                continue
+            if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and matches_domain_set(val, CHINA_LIST_FORCE_STRIP):
+                cleaned_noise += 1
+                continue
+        elif fname == "TikTok.list":
+            # Prevent TikTok from hijacking domestic DouYin core API domain
+            if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and matches_domain_set(val, ("snssdk.com",)):
+                cleaned_noise += 1
+                continue
+
+        fixed, changed = ensure_ip_no_resolve(code)
+        if changed:
+            patched_ip += 1
+        if fixed not in seen:
+            seen.add(fixed)
+            out.append(fixed)
+            rule_count += 1
+
+    return out, rule_count, patched_ip, cleaned_noise
 
 
 def mirror_rulesets(lazy_text: str, lazy_group_text: str) -> tuple[dict[str, str], dict[str, dict]]:
-    """Download all upstream RULE-SET files, enforce no-resolve, and save locally under rules/."""
+    """Download, sanitize, and mirror all upstream RULE-SET files locally under rules/."""
     RULES_DIR.mkdir(parents=True, exist_ok=True)
     url_to_local: dict[str, str] = {}
     stats: dict[str, dict] = {}
@@ -129,7 +436,8 @@ def mirror_rulesets(lazy_text: str, lazy_group_text: str) -> tuple[dict[str, str
     if len(ordered_urls) < 10:
         raise RuntimeError(f"Too few upstream RULE-SET entries parsed: {len(ordered_urls)}")
 
-    used_names: set[str] = {"AppleOverseas.list", "SupplementDirect.list", "SupplementProxy.list"}
+    reserved = {"AppleOverseas.list", "MicrosoftCN.list", "AdBlockForeign.list", "SupplementDirect.list", "SupplementProxy.list"}
+    used_names: set[str] = set(reserved)
     for url in ordered_urls:
         fname = url.rsplit("/", 1)[-1]
         if not fname.endswith(".list"):
@@ -141,35 +449,31 @@ def mirror_rulesets(lazy_text: str, lazy_group_text: str) -> tuple[dict[str, str
         used_names.add(fname)
 
         content = fetch_text(url)
-        lines = content.replace("\r\n", "\n").replace("\r", "\n").splitlines()
-        out_lines = [
-            f"# Mirrored from {url}",
-            "# Auto-synced daily with guaranteed ,no-resolve on all IP rules.",
-        ]
-        patched_ip = 0
-        rule_count = 0
-        for raw in lines:
-            fixed, changed = ensure_ip_no_resolve(raw)
-            if changed:
-                patched_ip += 1
-            s = fixed.strip()
-            if s and not s.startswith("#") and not s.startswith(";"):
-                rule_count += 1
-            out_lines.append(fixed)
+        raw_lines = content.replace("\r\n", "\n").replace("\r", "\n").splitlines()
+        cleaned, rule_count, patched_ip, cleaned_noise = sanitize_ruleset_lines(fname, raw_lines)
 
         if rule_count < 2:
             raise RuntimeError(f"Mirrored ruleset {fname} from {url} has too few rules ({rule_count})")
 
-        (RULES_DIR / fname).write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+        header = [
+            f"# Mirrored & sanitized from {url}",
+            f"# Auto-synced daily: rules={rule_count}, ip_normalized={patched_ip}, noise_stripped={cleaned_noise}",
+        ]
+        (RULES_DIR / fname).write_text("\n".join(header + cleaned) + "\n", encoding="utf-8")
         local_url = f"{REPO_RAW_BASE}/rules/{fname}"
         url_to_local[url] = local_url
-        stats[fname] = {"upstream": url, "rules": rule_count, "patched_no_resolve": patched_ip}
+        stats[fname] = {
+            "upstream": url,
+            "rules": rule_count,
+            "patched_no_resolve": patched_ip,
+            "noise_stripped": cleaned_noise,
+        }
 
     return url_to_local, stats
 
 
 def collect_covered_domains(rule_files: list[Path]) -> tuple[set[str], set[str]]:
-    """Collect exact and suffix domains already covered by mirrored RULE-SETs."""
+    """Collect exact and suffix domains already covered by RULE-SETs."""
     exact: set[str] = set()
     suffix: set[str] = set()
     for path in rule_files:
@@ -199,6 +503,9 @@ def is_covered(domain: str, exact: set[str], suffix: set[str]) -> bool:
         parent = ".".join(parts[i:])
         if parent in suffix:
             return True
+    # Also check single-label TLD suffix (e.g., DOMAIN-SUFFIX,cn)
+    if len(parts) >= 2 and parts[-1] in suffix:
+        return True
     return False
 
 
@@ -251,7 +558,6 @@ def parse_v2fly_file(v2fly_dir: Path, name: str, seen: set[str] | None = None) -
             inc = line.split(":", 1)[1].strip().split()[0]
             out.update(parse_v2fly_file(v2fly_dir, inc, seen))
             continue
-        # Remove attributes like @cn / @!cn
         token = line.split()[0]
         if "@!cn" in line and name in ("cn", "geolocation-cn"):
             continue
@@ -282,11 +588,29 @@ def collapse_subdomains(domains: set[str]) -> list[str]:
     return sorted(kept)
 
 
+def build_microsoft_cn() -> int:
+    """Build rules/MicrosoftCN.list from Sukka microsoft_cdn + core Microsoft domestic update domains."""
+    domains: set[str] = set(MICROSOFT_CN_CORE_DOMAINS)
+    try:
+        sukka_txt = fetch_text(SUKKA_MICROSOFT_CDN)
+        domains |= parse_clash_domain_list(sukka_txt)
+    except Exception as exc:
+        print(f"[WARN] Could not fetch Sukka microsoft_cdn ({exc}); falling back to core list.")
+
+    final_domains = collapse_subdomains(domains)
+    lines = [
+        "# MicrosoftCN.list — Microsoft domestic update/CDN/connectivity offload (DIRECT)",
+        "# Sources: Sukka ruleset (non_ip/microsoft_cdn) + core Microsoft CN update/CDN domains",
+        f"# Total: {len(final_domains)}",
+    ] + [f"DOMAIN-SUFFIX,{d}" for d in final_domains]
+    (RULES_DIR / "MicrosoftCN.list").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return len(final_domains)
+
+
 def build_supplements(v2fly_dir: Path, mirrored_files: list[Path]) -> tuple[int, int]:
-    """Build SupplementDirect.list and SupplementProxy.list with proxy-veto safety."""
+    """Build SupplementDirect.list and SupplementProxy.list with proxy-veto & domestic CDN guard."""
     exact_cov, suffix_cov = collect_covered_domains(mirrored_files)
 
-    # Fetch authoritative supplement candidates
     acl_cn = parse_clash_domain_list(fetch_text(ACL4SSR_CHINA_DOMAIN))
     acl_proxy = parse_clash_domain_list(fetch_text(ACL4SSR_PROXY_LITE))
     acl_gfw = parse_clash_domain_list(fetch_text(ACL4SSR_GFW))
@@ -294,29 +618,32 @@ def build_supplements(v2fly_dir: Path, mirrored_files: list[Path]) -> tuple[int,
 
     proxy_candidates = acl_proxy | acl_gfw | gfw_domains
 
-    # Direct candidates: ACL4SSR ChinaDomain + v2fly cn (if cloned)
     direct_candidates = set(acl_cn)
     if v2fly_dir.is_dir():
         v2_cn = parse_v2fly_file(v2fly_dir, "cn")
-        # Keep only well-known shorter domains from v2fly to avoid bloated rulesets
         direct_candidates |= {d for d in v2_cn if d.count(".") <= 2}
 
-    # Proxy evidence strictly vetoes direct claims
     proxy_suffix_set = set(proxy_candidates)
     safe_direct: set[str] = set()
     for d in direct_candidates:
-        if d.endswith(".cn"):
-            # .cn is handled broadly by China.list / GEOIP; only skip if already covered
-            pass
+        if matches_domain_set(d, CHINA_LIST_FORCE_STRIP):
+            continue
         if is_covered(d, exact_cov, suffix_cov):
             continue
         if is_covered(d, proxy_candidates, proxy_suffix_set):
             continue
         safe_direct.add(d)
 
+    # Always guarantee core Chinese short-video/image/cloud CDNs are covered directly
+    for cdn in DOMESTIC_CDN_GUARD_DOMAINS:
+        if not is_covered(cdn, exact_cov, suffix_cov):
+            safe_direct.add(cdn)
+
     safe_proxy: set[str] = set()
     for d in proxy_candidates:
         if is_covered(d, exact_cov, suffix_cov):
+            continue
+        if d in DOMESTIC_CDN_GUARD_DOMAINS:
             continue
         safe_proxy.add(d)
 
@@ -324,7 +651,7 @@ def build_supplements(v2fly_dir: Path, mirrored_files: list[Path]) -> tuple[int,
     proxy_final = collapse_subdomains(safe_proxy)
 
     direct_lines = [
-        "# SupplementDirect.list — Auto-compiled daily from ACL4SSR ChinaDomain + v2fly/cn",
+        "# SupplementDirect.list — Auto-compiled daily from ACL4SSR ChinaDomain + v2fly/cn + CN CDN guard",
         "# Excludes any domain already covered by upstream RULE-SETs or flagged by proxy lists.",
         f"# Total: {len(direct_final)}",
     ] + [f"DOMAIN-SUFFIX,{d}" for d in direct_final]
@@ -340,39 +667,161 @@ def build_supplements(v2fly_dir: Path, mirrored_files: list[Path]) -> tuple[int,
     return len(direct_final), len(proxy_final)
 
 
-def extract_adblock_rules(sr_ad_text: str) -> list[str]:
-    """Extract clean MITM-free REJECT rules from Johnshall sr_ad_only.conf."""
-    rules: list[str] = []
-    seen: set[str] = set()
-    in_rule = False
-    allowed_types = {"DOMAIN", "DOMAIN-SUFFIX", "DOMAIN-KEYWORD"}
-    for raw in sr_ad_text.replace("\r\n", "\n").splitlines():
+def dedupe_global_list(earlier_files: list[Path]) -> int:
+    """Remove exact/suffix entries in Global.list already decided by earlier rulesets to save iOS NE memory."""
+    global_path = RULES_DIR / "Global.list"
+    if not global_path.is_file():
+        return 0
+    exact_cov, suffix_cov = collect_covered_domains(earlier_files)
+    kept: list[str] = []
+    removed = 0
+    for raw in global_path.read_text(encoding="utf-8").splitlines():
         s = raw.strip()
-        if re.match(r"^\[Rule\]\s*$", s, re.I):
-            in_rule = True
+        if not s or s.startswith("#") or s.startswith(";"):
+            kept.append(raw)
             continue
-        if re.match(r"^\[[^\]]+\]\s*$", s):
-            in_rule = False
-            continue
-        if not in_rule or not s or s.startswith("#") or s.startswith(";"):
+        parts = [p.strip() for p in s.split(",")]
+        if len(parts) >= 2 and parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX"):
+            dom = parts[1].lower().strip(".")
+            if is_covered(dom, exact_cov, suffix_cov):
+                removed += 1
+                continue
+        kept.append(raw)
+    if removed:
+        kept.insert(2, f"# Deduplicated against earlier rulesets: removed {removed} redundant entries")
+        global_path.write_text("\n".join(kept) + "\n", encoding="utf-8")
+    return removed
+
+
+def parse_adblock_ruleset_text(text: str) -> tuple[set[str], set[str]]:
+    """Parse Surge/Shadowrocket RULE-SET adblock lists into (exact_domains, suffix_domains)."""
+    exact: set[str] = set()
+    suffix: set[str] = set()
+    for raw in text.replace("\r\n", "\n").splitlines():
+        s = raw.strip()
+        if not s or s.startswith("#") or s.startswith(";"):
             continue
         code = s.split("#", 1)[0].strip()
         parts = [p.strip() for p in code.split(",")]
-        if len(parts) < 3:
+        if len(parts) < 2:
             continue
         rtype = parts[0].upper()
-        policy = parts[2].upper()
-        if rtype not in allowed_types:
+        val = parts[1].lower().strip(".")
+        if not DOMAIN_TOKEN_RE.match(val):
             continue
-        if not policy.startswith("REJECT"):
+        if rtype == "DOMAIN":
+            exact.add(val)
+        elif rtype == "DOMAIN-SUFFIX":
+            suffix.add(val)
+    return exact, suffix
+
+
+def parse_plain_domain_list(text: str) -> set[str]:
+    """Parse one-domain-per-line hostlists (e.g., Peter Lowe's Adservers)."""
+    out: set[str] = set()
+    for raw in text.replace("\r\n", "\n").splitlines():
+        s = raw.split("#", 1)[0].strip().lower().strip(".")
+        if not s or not DOMAIN_TOKEN_RE.match(s):
             continue
-        norm = f"{rtype},{parts[1]},REJECT"
-        if norm not in seen:
-            seen.add(norm)
-            rules.append(norm)
-    if len(rules) < 500:
-        raise RuntimeError(f"Unexpectedly low adblock rule count from sr_ad_only.conf: {len(rules)}")
-    return rules
+        out.add(s)
+    return out
+
+
+def is_domestic_protected(domain: str, cn_exact: set[str], cn_suffix: set[str]) -> bool:
+    d = domain.lower().strip(".")
+    if matches_domain_set(d, FOREIGN_AD_CORE_DOMAINS):
+        return False
+    if d.endswith(".cn") or d == "cn" or d.endswith(".xn--fiqs8s") or d.endswith(".xn--fiqz9s"):
+        return True
+    if any(kw in d for kw in CN_AD_PROTECTED_KEYWORDS):
+        return True
+    if is_covered(d, cn_exact, cn_suffix):
+        return True
+    return False
+
+
+def build_foreign_adblock_ruleset(
+    domestic_files: list[Path],
+    custom_rules: list[str],
+) -> tuple[int, int]:
+    """Build lightweight, OOM-safe rules/AdBlockForeign.list (AWAvenue + Sukka + core foreign ads)."""
+    cn_exact, cn_suffix = collect_covered_domains(domestic_files)
+
+    override_domains: set[str] = set()
+    for line in custom_rules:
+        parts = [p.strip() for p in line.split(",")]
+        if len(parts) >= 3 and parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX") and parts[2].upper() in ("DIRECT", "PROXY"):
+            override_domains.add(parts[1].lower().strip("."))
+
+    raw_exact: set[str] = set()
+    raw_suffix: set[str] = set(FOREIGN_AD_CORE_DOMAINS)
+
+    sources_loaded: list[str] = []
+    try:
+        pl_domains = parse_plain_domain_list(fetch_text(PETER_LOWE_ADSERVERS))
+        raw_suffix |= pl_domains
+        sources_loaded.append(f"PeterLowe({len(pl_domains)})")
+    except Exception as exc:
+        print(f"[WARN] AdBlock source PeterLowe unavailable ({exc}); continuing with remaining sources.")
+
+    for label, url in (
+        ("AWAvenue-Ads-Rule", AWAVENUE_SURGE_RULESET),
+        ("Sukka-reject-non-ip", SUKKA_REJECT_NON_IP),
+        ("Sukka-reject-no-drop", SUKKA_REJECT_NO_DROP),
+        ("Sukka-reject-drop", SUKKA_REJECT_DROP),
+    ):
+        try:
+            txt = fetch_text(url)
+            ex, sf = parse_adblock_ruleset_text(txt)
+            raw_exact |= ex
+            raw_suffix |= sf
+            sources_loaded.append(f"{label}({len(ex) + len(sf)})")
+        except Exception as exc:
+            print(f"[WARN] AdBlock source {label} unavailable ({exc}); continuing with remaining sources.")
+
+    if not sources_loaded:
+        raise RuntimeError("All upstream lightweight AdBlock sources failed to download.")
+
+    kept_suffix_raw: set[str] = set()
+    kept_exact_raw: set[str] = set()
+    cn_dropped = 0
+
+    for d in raw_suffix:
+        if d in override_domains:
+            continue
+        if is_domestic_protected(d, cn_exact, cn_suffix):
+            cn_dropped += 1
+            continue
+        kept_suffix_raw.add(d)
+
+    collapsed_suffix = collapse_subdomains(kept_suffix_raw)
+    collapsed_suffix_set = set(collapsed_suffix)
+
+    for d in raw_exact:
+        if d in override_domains:
+            continue
+        if is_domestic_protected(d, cn_exact, cn_suffix):
+            cn_dropped += 1
+            continue
+        if is_covered(d, set(), collapsed_suffix_set):
+            continue
+        kept_exact_raw.add(d)
+
+    final_rules = (
+        [f"DOMAIN-SUFFIX,{d}" for d in collapsed_suffix]
+        + [f"DOMAIN,{d}" for d in sorted(kept_exact_raw)]
+    )
+
+    if len(final_rules) < 200:
+        raise RuntimeError(f"Unexpectedly low AdBlockForeign rule count: {len(final_rules)}")
+
+    header = [
+        "# AdBlockForeign.list — Lightweight, OOM-safe, foreign-only AdBlock RULE-SET",
+        f"# Sources: {', '.join(sources_loaded)} + core foreign ad networks",
+        f"# Domestic domains stripped: {cn_dropped} | Kept rules: {len(final_rules)} (placed AFTER all CN direct rules)",
+    ]
+    (RULES_DIR / "AdBlockForeign.list").write_text("\n".join(header + final_rules) + "\n", encoding="utf-8")
+    return len(final_rules), cn_dropped
 
 
 def load_custom_rules() -> list[str]:
@@ -390,7 +839,7 @@ def load_custom_rules() -> list[str]:
 
 
 def patch_general_section(lines: list[str]) -> list[str]:
-    """Apply strict DNS leak prevention and CGNAT bypass settings to [General]."""
+    """Apply strict pure-IP DoH DNS leak prevention, CGNAT bypass, and proxy-only QUIC block."""
     out: list[str] = []
     seen_keys: set[str] = set()
 
@@ -398,12 +847,14 @@ def patch_general_section(lines: list[str]) -> list[str]:
         "dns-server": PROXY_DOH,
         "direct-dns-server": CN_DOH,
         "proxy-dns-server": CN_DOH,
-        "fallback-dns-server": CN_DOH,
+        "fallback-dns-server": PROXY_FALLBACK_DOH,
         "dns-fallback-system": "false",
+        "dns-direct-system": "false",
         "allow-dns-all": "false",
+        "allow-dns-svcb": "false",
+        "block-quic": "all-proxy",
         "ipv6": "false",
         "prefer-ipv6": "false",
-        "dns-direct-system": "false",
     }
 
     for raw in lines:
@@ -415,7 +866,14 @@ def patch_general_section(lines: list[str]) -> list[str]:
             k, v = s.split("=", 1)
             key = k.strip().lower()
             val = v.strip()
-            if key in ("skip-proxy", "tun-excluded-routes"):
+            if key == "skip-proxy":
+                items = [it.strip() for it in val.split(",") if it.strip() and it.strip().lower() not in SKIP_PROXY_DROP]
+                if "100.64.0.0/10" not in items:
+                    items.append("100.64.0.0/10")
+                out.append(f"{k.strip()} = {','.join(items)}")
+                seen_keys.add(key)
+                continue
+            if key == "tun-excluded-routes":
                 if "100.64.0.0/10" not in val:
                     val = f"{val},100.64.0.0/10"
                 out.append(f"{k.strip()} = {val}")
@@ -427,177 +885,191 @@ def patch_general_section(lines: list[str]) -> list[str]:
                 continue
         out.append(raw)
 
-    # Append any required DNS hardening keys missing from upstream [General]
     missing = [k for k in overrides if k not in seen_keys]
     if missing:
         out.append("")
-        out.append("# [Auto DNS Leak-Prevention Patch]")
+        out.append("# [Auto v3 DNS Leak-Prevention & Pure-IP DoH Patch]")
         for k in missing:
             out.append(f"{k} = {overrides[k]}")
 
     return out
 
 
-DOMESTIC_RULESET_NAMES = (
-    "China.list",
-    "SupplementDirect.list",
-    "DouYin.list",
-    "WeChat.list",
-    "XiaoHongShu.list",
-    "BiliBili.list",
-    "Baidu.list",
-    "DouBan.list",
-    "Sina.list",
-    "Zhihu.list",
-    "NetEaseMusic.list",
-    "Apple.list",
-    "Lan.list",
-)
-
-CN_AD_PROTECTED_KEYWORDS = (
-    "baidu", "bdstatic", "bdimg", "taobao", "tmall", "alicdn", "aliyun", "alipay", "mmstat",
-    "qq.com", "gtimg", "qpic", "qlogo", "wechat", "weixin", "tencent", "qcloud",
-    "douyin", "byteimg", "bytedance", "byted", "toutiao", "pstatp", "snssdk", "zjcdn", "volccdn", "volces",
-    "kuaishou", "kwimgs", "yximgs", "gifshow", "kwaicdn",
-    "xiaohongshu", "xhscdn", "xhslink", "bilibili", "hdslb", "bilivideo", "biliapi",
-    "weibo", "sina", "zhihu", "douban", "meituan", "dianping", "pinduoduo", "pddpic", "yangkeduo",
-    "jd.com", "360buy", "163.com", "126.net", "netease", "youku", "ykimg", "iqiyi", "qy.net", "mgtv",
-    "sohu", "ifeng", "qihoo", "huawei", "hicloud", "xiaomi", "miui", "mi.com", "oppo", "heytap", "vivo",
-    "umeng", "cnzz", "getui", "igexin", "jpush", "jiguang", "sensorsdata", "growingio", "talkingdata",
-    "amap", "autonavi", "ctrip", "12306", "unionpay", "cmbchina", "icbc", "ccb", "abchina", "bankcomm",
-    "dftoutiao", "58.com", "ganji", "csdn", "jianshu", "kugou", "kuwo", "ximalaya", "wps", "kingsoft",
-)
-
-
-FOREIGN_AD_FORCE_KEEP = (
-    "doubleclick.net",
-    "googlesyndication.com",
-    "googleadservices.com",
-    "adservice.google.com",
-    "taboola.com",
-    "outbrain.com",
-    "adnxs.com",
-    "adsrvr.org",
-)
-
-
-def is_force_kept_foreign_ad(domain: str) -> bool:
-    return any(domain == d or domain.endswith(f".{d}") for d in FOREIGN_AD_FORCE_KEEP)
-
-
-def filter_foreign_adblock_only(
-    ad_rules: list[str],
-    domestic_files: list[Path],
-) -> tuple[list[str], int]:
-    """Strip all Chinese/domestic ad rules so domestic apps/CDNs have 0% false-positive disruption."""
-    cn_exact, cn_suffix = collect_covered_domains(domestic_files)
-    kept: list[str] = []
-    dropped = 0
-
-    for line in ad_rules:
-        parts = line.split(",")
-        if len(parts) < 3:
-            continue
-        rtype = parts[0].upper()
-        val = parts[1].strip().lower().strip(".")
-
-        # 0. Force-keep pure foreign ad giants even if legacy dnsmasq-china-list listed them
-        if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and is_force_kept_foreign_ad(val):
-            kept.append(line)
-            continue
-
-        # 1. Never block any .cn / Chinese IDN domains
-        if val.endswith(".cn") or val == "cn" or val.endswith(".xn--fiqs8s") or val.endswith(".xn--fiqz9s"):
-            dropped += 1
-            continue
-
-        # 2. Never block domains matching major domestic ecosystem/SDK/CDN keywords
-        if any(kw in val for kw in CN_AD_PROTECTED_KEYWORDS):
-            dropped += 1
-            continue
-
-        # 3. Never block any domain covered by domestic direct rulesets
-        if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and is_covered(val, cn_exact, cn_suffix):
-            dropped += 1
-            continue
-
-        kept.append(line)
-
-    return kept, dropped
-
-
-def filter_adblock_overlaps(ad_rules: list[str], custom_rules: list[str]) -> list[str]:
-    """Drop adblock REJECT lines explicitly overridden by user DIRECT/PROXY rules in custom-rules.txt."""
-    override_domains: set[str] = set()
-    for line in custom_rules:
-        parts = [p.strip() for p in line.split(",")]
-        if len(parts) >= 3 and parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX") and parts[2].upper() in ("DIRECT", "PROXY"):
-            override_domains.add(parts[1].lower())
-    if not override_domains:
-        return ad_rules
-    kept: list[str] = []
-    dropped = 0
-    for line in ad_rules:
-        parts = line.split(",")
-        if len(parts) >= 2 and parts[1].lower() in override_domains:
-            dropped += 1
-            continue
-        kept.append(line)
-    if dropped:
-        print(f"[INFO] Dropped {dropped} adblock rules overridden by custom-rules.txt")
-    return kept
-
-
 def enhance_proxy_group_section(lines: list[str]) -> list[str]:
-    """Expand regional node regex filters so self-hosted/VPS/residential node names are matched reliably."""
+    """Add AppleOverseas group, stabilize url-test tolerance=50, and expand regional node regexes."""
     out: list[str] = []
+    has_apple_overseas = False
+    inserted_apple_overseas = False
+
     for raw in lines:
         s = raw.strip()
         if not s or s.startswith("#") or s.startswith(";") or "=" not in s:
             out.append(raw)
             continue
+
         group_name = s.split("=", 1)[0].strip()
+        if group_name == "苹果海外":
+            has_apple_overseas = True
+
+        # Insert 苹果海外 right before 苹果服务 for clean dual-account UI grouping
+        if group_name == "苹果服务" and not has_apple_overseas and not inserted_apple_overseas:
+            out.append(
+                "苹果海外 = select,PROXY,美国节点,香港节点,台湾节点,日本节点,新加坡节点,韩国节点,policy-select-name=PROXY"
+            )
+            inserted_apple_overseas = True
+
+        patched = raw.rstrip()
+        # Prevent constant node flapping on 1ms jitter (breaks AI sessions & payments)
+        if "url-test" in patched and "tolerance=0" in patched:
+            patched = patched.replace("tolerance=0", "tolerance=50")
+
         extras = REGION_REGEX_EXTRAS.get(group_name)
-        if extras and "policy-regex-filter=" in s:
-            existing_tokens = set(s.split("policy-regex-filter=", 1)[1].split("|"))
+        if extras and "policy-regex-filter=" in patched:
+            existing_tokens = set(patched.split("policy-regex-filter=", 1)[1].split("|"))
             to_add = [tok for tok in extras if tok not in existing_tokens]
             if to_add:
-                out.append(raw.rstrip() + "|" + "|".join(to_add))
-                continue
-        out.append(raw)
+                patched = patched + "|" + "|".join(to_add)
+
+        out.append(patched)
+
+    if not has_apple_overseas and not inserted_apple_overseas:
+        out.append(
+            "苹果海外 = select,PROXY,美国节点,香港节点,台湾节点,日本节点,新加坡节点,韩国节点,policy-select-name=PROXY"
+        )
+
     return out
 
 
 def patch_host_section(lines: list[str]) -> list[str]:
-    """Keep Apple/iCloud system DNS entries and localhost mapping."""
-    out = list(lines)
+    """Keep minimal safe [Host] entries without forcing *.apple.com onto system DNS (which breaks AppleOverseas)."""
+    out: list[str] = []
+    for raw in lines:
+        s = raw.strip()
+        low = s.lower()
+        # Strip blanket *.apple.com / *.icloud.com = server:system so AppleOverseas uses remote proxy DNS
+        if low.startswith("*.apple.com") or low.startswith("*.icloud.com"):
+            continue
+        out.append(raw)
     joined = "\n".join(out)
-    if "*.apple.com" not in joined:
-        out.append("*.apple.com = server:system")
-    if "*.icloud.com" not in joined:
-        out.append("*.icloud.com = server:system")
+    if "captive.apple.com" not in joined:
+        out.append("captive.apple.com = server:system")
+    if "time.apple.com" not in joined:
+        out.append("time.apple.com = server:system")
     if "localhost" not in joined:
         out.append("localhost = 127.0.0.1")
     return out
+
+
+def build_rule_section(
+    *,
+    available_files: set[str],
+    custom_rules: list[str],
+    include_adblock: bool,
+    with_groups: bool,
+    upstream_rule_lines: list[str],
+    url_to_local: dict[str, str],
+) -> list[str]:
+    """Emit canonical layered [Rule] section (v3 architecture)."""
+    rules: list[str] = []
+    emitted_files: set[str] = set()
+
+    def add_ruleset(fname: str, policy: str) -> None:
+        if fname not in available_files:
+            raise RuntimeError(f"Required ruleset file missing during config assembly: {fname}")
+        rules.append(f"RULE-SET,{REPO_RAW_BASE}/rules/{fname},{policy}")
+        emitted_files.add(fname)
+
+    # Layer 1: User custom rules (highest priority)
+    if custom_rules:
+        rules.append("# --- 1. Custom Rules (custom-rules.txt) ---")
+        rules.extend(custom_rules)
+
+    # Layer 2: Private & LAN direct at the very top (never traverse 100k+ rules for LAN traffic)
+    rules.append("# --- 2. Private & LAN Direct (Top Priority) ---")
+    add_ruleset("Lan.list", "DIRECT")
+    rules.extend(PRIVATE_IP_DIRECT_RULES)
+
+    # Layer 3: Domestic high-bandwidth CDN direct offload (SteamCN & MicrosoftCN)
+    rules.append("# --- 3. Domestic High-Bandwidth CDN Direct (SteamCN & MicrosoftCN) ---")
+    add_ruleset("SteamCN.list", "DIRECT")
+    add_ruleset("MicrosoftCN.list", "DIRECT")
+
+    # Layer 4: Apple overseas-only services (dual-account optimization)
+    rules.append("# --- 4. Apple Overseas-Only Services (Dual-Account Optimization) ---")
+    add_ruleset("AppleOverseas.list", "苹果海外" if with_groups else "PROXY")
+
+    # Layer 5: Dedicated overseas services (AI / Streaming / Social / Tech)
+    rules.append("# --- 5. Dedicated Overseas Services ---")
+    google_policy = "谷歌服务" if with_groups else "PROXY"
+    # Pin Google CN redirect domains ahead of China.list (which carries DOMAIN-SUFFIX,cn)
+    rules.append(f"DOMAIN-SUFFIX,google.cn,{google_policy}")
+    rules.append(f"DOMAIN-SUFFIX,g.cn,{google_policy}")
+    for fname, grp_policy, base_policy in OVERSEAS_DEDICATED_RULESETS:
+        if fname in available_files:
+            add_ruleset(fname, grp_policy if with_groups else base_policy)
+
+    # Layer 6: Domestic ecosystem direct (strictly BEFORE foreign adblock & Global.list -> 0% CN disruption)
+    rules.append("# --- 6. Domestic Ecosystem Direct (Protected Before Foreign AdBlock & Global) ---")
+    for fname, grp_policy, base_policy in DOMESTIC_ECOSYSTEM_RULESETS:
+        if fname in available_files:
+            add_ruleset(fname, grp_policy if with_groups else base_policy)
+
+    # Layer 7: Optional lightweight foreign-only AdBlock RULE-SET (OOM-safe, zero CN disruption)
+    if include_adblock:
+        rules.append("# --- 7. Lightweight Foreign-Only AdBlock RULE-SET (Zero CN Disruption, OOM-Safe) ---")
+        add_ruleset("AdBlockForeign.list", "REJECT")
+
+    # Layer 8: Remaining overseas services (Google after AdBlock so Google Ads are caught, Microsoft, TikTok, Global)
+    rules.append("# --- 8. Remaining Overseas Services & Supplements ---")
+    for fname, grp_policy, base_policy in POST_ADBLOCK_OVERSEAS_RULESETS:
+        if fname in available_files:
+            add_ruleset(fname, grp_policy if with_groups else base_policy)
+
+    # Preserve any brand-new upstream RULE-SET added by Johnshall in the future
+    extra_upstream: list[str] = []
+    for raw in upstream_rule_lines:
+        s = raw.strip()
+        m = RULESET_RE.match(s)
+        if not m:
+            continue
+        up_url, policy = m.group(1), m.group(2)
+        local_url = url_to_local.get(up_url)
+        if not local_url:
+            continue
+        fname = local_url.rsplit("/", 1)[-1]
+        if fname not in emitted_files:
+            extra_upstream.append(f"RULE-SET,{local_url},{policy}")
+            emitted_files.add(fname)
+    if extra_upstream:
+        rules.append("# --- 8b. Additional Mirrored Upstream Rulesets ---")
+        rules.extend(extra_upstream)
+
+    # Layer 9: Unknown domain IP fallback & final catch-all
+    rules.append("# --- 9. Unknown Domain IP Fallback & Final ---")
+    rules.append("GEOIP,CN,DIRECT")
+    rules.append("FINAL,PROXY,force-remote-dns")
+    return rules
 
 
 def build_config(
     *,
     upstream_text: str,
     url_to_local: dict[str, str],
+    available_files: set[str],
     custom_rules: list[str],
-    ad_rules: list[str] | None,
+    include_adblock: bool,
     with_groups: bool,
     title_label: str,
 ) -> str:
     sections = split_sections(upstream_text)
     header = [
         "# ============================================================",
-        f"# shadowrocket-rules-auto — {title_label}",
+        f"# shadowrocket-rules-auto (v3) — {title_label}",
         "# Generated automatically by GitHub Actions (Do NOT edit manually)",
-        "# Policy: CN domains + CN IP -> DIRECT | Foreign + Unknown -> PROXY",
-        "# DNS: Unknown domains pre-resolved via #proxy DoH -> GEOIP,CN -> FINAL,PROXY,force-remote-dns",
-        "# Apple dual-account: Overseas-only Apple services -> PROXY; regular Apple -> DIRECT / [苹果服务] group",
+        "# Policy: LAN/SteamCN/MicrosoftCN/CN + GEOIP,CN -> DIRECT | Overseas + Unknown -> PROXY",
+        "# DNS: Pure-IP DoH (#proxy for remote/fallback, Ali/Tencent DoH for CN/nodes, zero leak)",
+        "# AdBlock: External lightweight foreign-only RULE-SET (AWAvenue + Sukka), OOM-safe, 0 CN disruption",
+        "# Apple dual-account: [苹果海外] -> PROXY (TV+/Intelligence/News); [苹果服务] -> DIRECT (App Store/iCloud)",
         "# ============================================================",
     ]
 
@@ -613,60 +1085,22 @@ def build_config(
         elif low == "host":
             result_lines.extend(patch_host_section(sec_lines))
         elif low == "rule":
-            new_rules: list[str] = []
-
-            # 1. User custom rules (highest priority)
-            if custom_rules:
-                new_rules.append("# --- 1. Custom Rules (custom-rules.txt) ---")
-                new_rules.extend(custom_rules)
-
-            # 2. Optional MITM-free foreign-only adblock rules (all domestic domains stripped)
-            if ad_rules:
-                new_rules.append(f"# --- 2. Foreign-Only AdBlock Rules ({len(ad_rules)} rules, MITM-free, 0 domestic disruption) ---")
-                new_rules.extend(ad_rules)
-
-            # 3. Apple overseas-only services (Apple TV+, Apple News, Apple Intelligence, Podcasts)
-            # Placed BEFORE Apple.list so dual-account users get full-speed CN downloads AND working overseas services
-            new_rules.append("# --- 3. Apple Overseas-Only Services (Dual-Account Optimization) ---")
-            new_rules.append(f"RULE-SET,{REPO_RAW_BASE}/rules/AppleOverseas.list,PROXY")
-
-            # 4. Upstream literal rules & mirrored RULE-SETs (preserve upstream order)
-            new_rules.append("# --- 4. Mirrored Upstream Rulesets (all IP rules guarded with no-resolve) ---")
-            for raw in sec_lines:
-                s = raw.strip()
-                if not s or s.startswith("#") or s.startswith(";"):
-                    continue
-                if s.upper().startswith("GEOIP,CN,") or s.upper().startswith("FINAL,"):
-                    continue
-                m = RULESET_RE.match(s)
-                if m:
-                    up_url, policy = m.group(1), m.group(2)
-                    local_url = url_to_local.get(up_url)
-                    if not local_url:
-                        raise RuntimeError(f"Unmirrored RULE-SET encountered: {up_url}")
-                    new_rules.append(f"RULE-SET,{local_url},{policy}")
-                else:
-                    fixed, _ = ensure_ip_no_resolve(s)
-                    new_rules.append(fixed)
-
-            # 5. Daily compiled supplements
-            new_rules.append("# --- 5. Daily Compiled Supplements ---")
-            new_rules.append(f"RULE-SET,{REPO_RAW_BASE}/rules/SupplementDirect.list,DIRECT")
-            new_rules.append(f"RULE-SET,{REPO_RAW_BASE}/rules/SupplementProxy.list,PROXY")
-
-            # 6. GEOIP CN secondary routing (intentionally without no-resolve, paired with #proxy DoH)
-            new_rules.append("# --- 6. Unknown Domain IP Fallback & Final ---")
-            new_rules.append("GEOIP,CN,DIRECT")
-            new_rules.append("FINAL,PROXY,force-remote-dns")
-
-            result_lines.extend(new_rules)
+            result_lines.extend(
+                build_rule_section(
+                    available_files=available_files,
+                    custom_rules=custom_rules,
+                    include_adblock=include_adblock,
+                    with_groups=with_groups,
+                    upstream_rule_lines=sec_lines,
+                    url_to_local=url_to_local,
+                )
+            )
         elif low == "proxy group":
             if with_groups:
                 result_lines.extend(enhance_proxy_group_section(sec_lines))
             else:
                 result_lines.append("# No proxy groups in this edition.")
         elif low in ("url rewrite", "mitm"):
-            # Keep empty to avoid forcing MITM CA certificate installation
             result_lines.append("# Kept empty by default (no HTTPS decryption required).")
         else:
             result_lines.extend(sec_lines)
@@ -693,18 +1127,46 @@ def main() -> None:
     print("Fetching upstream Shadowrocket configs...")
     lazy_text = fetch_text(UPSTREAM_LAZY)
     lazy_group_text = fetch_text(UPSTREAM_LAZY_GROUP)
-    ad_only_text = fetch_text(UPSTREAM_AD_ONLY)
 
-    print("Mirroring all upstream RULE-SET files...")
+    print("Mirroring & sanitizing all upstream RULE-SET files...")
     url_to_local, mirror_stats = mirror_rulesets(lazy_text, lazy_group_text)
     print(f"[OK] Mirrored {len(url_to_local)} RULE-SET files.")
 
-    mirrored_paths = [RULES_DIR / fn for fn in mirror_stats] + [RULES_DIR / "AppleOverseas.list"]
+    print("Building MicrosoftCN.list domestic offload ruleset...")
+    n_ms_cn = build_microsoft_cn()
+    print(f"[OK] MicrosoftCN.list: {n_ms_cn} rules.")
+
+    mirrored_paths = (
+        [RULES_DIR / fn for fn in mirror_stats]
+        + [RULES_DIR / "AppleOverseas.list", RULES_DIR / "MicrosoftCN.list"]
+    )
     print("Compiling daily direct & proxy supplements...")
     n_dir, n_prx = build_supplements(ROOT / "v2fly-data" / "data", mirrored_paths)
     print(f"[OK] Supplements compiled: direct={n_dir}, proxy={n_prx}")
 
-    # Preserve previous manifest before overwriting so verify.py can run shrinkage guard
+    # Deduplicate Global.list against earlier rulesets to reduce Shadowrocket iOS NE memory usage
+    earlier_before_global = [
+        RULES_DIR / fn
+        for fn in (
+            "Lan.list", "SteamCN.list", "MicrosoftCN.list", "AppleOverseas.list",
+            *[x[0] for x in OVERSEAS_DEDICATED_RULESETS],
+            *[x[0] for x in DOMESTIC_ECOSYSTEM_RULESETS],
+            "Google.list", "Microsoft.list", "TikTok.list",
+        )
+        if (RULES_DIR / fn).is_file()
+    ]
+    global_deduped = dedupe_global_list(earlier_before_global)
+    print(f"[OK] Deduplicated Global.list: removed {global_deduped} redundant entries.")
+
+    # Re-count Global.list rules after dedup for accurate manifest metrics
+    if "Global.list" in mirror_stats:
+        g_rules = sum(
+            1
+            for l in (RULES_DIR / "Global.list").read_text(encoding="utf-8").splitlines()
+            if l.strip() and not l.strip().startswith("#") and not l.strip().startswith(";")
+        )
+        mirror_stats["Global.list"]["rules"] = g_rules
+
     prev_manifest = ROOT / "manifest.json"
     if prev_manifest.is_file():
         (TMP_DIR / "prev_manifest.json").write_text(
@@ -715,29 +1177,30 @@ def main() -> None:
     custom_rules = load_custom_rules()
     print(f"[OK] Loaded {len(custom_rules)} custom rules.")
 
-    ad_rules_raw = extract_adblock_rules(ad_only_text)
     domestic_paths = [RULES_DIR / name for name in DOMESTIC_RULESET_NAMES]
-    ad_rules, cn_ad_dropped = filter_foreign_adblock_only(ad_rules_raw, domestic_paths)
-    ad_rules = filter_adblock_overlaps(ad_rules, custom_rules)
-    print(f"[OK] Foreign-only adblock rules: {len(ad_rules)} kept, {cn_ad_dropped} domestic rules stripped.")
+    ad_kept, cn_ad_dropped = build_foreign_adblock_ruleset(domestic_paths, custom_rules)
+    print(f"[OK] AdBlockForeign.list: {ad_kept} lightweight rules kept, {cn_ad_dropped} domestic rules stripped.")
+
+    available_files = {p.name for p in RULES_DIR.glob("*.list")}
 
     outputs = [
-        ("lazy-dns.conf", lazy_text, None, False, "无策略组 · 基础版"),
-        ("lazy-dns-ad.conf", lazy_text, ad_rules, False, "无策略组 · 仅去国外广告版（国内零误杀）"),
-        ("lazy-dns-group.conf", lazy_group_text, None, True, "含策略组 · 基础版（双苹果账号推荐）"),
-        ("lazy-dns-group-ad.conf", lazy_group_text, ad_rules, True, "含策略组 · 仅去国外广告版（国内零误杀）"),
+        ("lazy-dns.conf", lazy_text, False, False, "无策略组 · 基础版"),
+        ("lazy-dns-ad.conf", lazy_text, True, False, "无策略组 · 轻量仅去国外广告版（国内零误杀）"),
+        ("lazy-dns-group.conf", lazy_group_text, False, True, "含策略组 · 基础版（双苹果账号推荐）"),
+        ("lazy-dns-group-ad.conf", lazy_group_text, True, True, "含策略组 · 轻量仅去国外广告版（双苹果账号主力）"),
     ]
-    for fname, up_txt, ad_list, with_grp, label in outputs:
+    for fname, up_txt, inc_ad, with_grp, label in outputs:
         rendered = build_config(
             upstream_text=up_txt,
             url_to_local=url_to_local,
+            available_files=available_files,
             custom_rules=custom_rules,
-            ad_rules=ad_list,
+            include_adblock=inc_ad,
             with_groups=with_grp,
             title_label=label,
         )
         (ROOT / fname).write_text(rendered, encoding="utf-8")
-        print(f"[OK] Wrote {fname} ({len(rendered.splitlines())} lines)")
+        print(f"[OK] Wrote {fname} ({len(rendered.splitlines())} lines, {len(rendered.encode('utf-8')) / 1024:.1f}KB)")
 
     generate_qrcodes([o[0] for o in outputs])
 
@@ -748,13 +1211,16 @@ def main() -> None:
     }
 
     manifest = {
+        "schema_version": 3,
         "built_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "adblock_scope": "foreign-only",
+        "adblock_scope": "foreign-only-lightweight-ruleset",
         "mirrored_rulesets": len(mirror_stats),
         "core_ruleset_counts": core_counts,
+        "microsoft_cn_rules": n_ms_cn,
+        "global_deduped": global_deduped,
         "supplement_direct": n_dir,
         "supplement_proxy": n_prx,
-        "adblock_rules": len(ad_rules),
+        "adblock_rules": ad_kept,
         "domestic_adblock_stripped": cn_ad_dropped,
         "custom_rules": len(custom_rules),
         "outputs": [o[0] for o in outputs],
@@ -763,7 +1229,7 @@ def main() -> None:
         json.dumps(manifest, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
-    print("[DONE] Build completed successfully.")
+    print("[DONE] Build v3 completed successfully.")
 
 
 if __name__ == "__main__":

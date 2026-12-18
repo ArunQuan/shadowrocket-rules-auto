@@ -1,20 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Microsoft/Microsoft.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: Microsoft
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: Microsoft 相关域名规则
-# ICON: https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/5b/c6/8c/5bc68c14-5fdf-93b2-9467-764d5ecb5c27/AppIcon-outlook.prod-0-0-1x_U007epad-0-1-0-0-0-85-220.png/512x512bb.jpg
-# UPDATED: 2026-12-02
-# UPSTREAM: 2026-11-27
-# DOMAIN: 9
-# DOMAIN-KEYWORD: 3
-# DOMAIN-SUFFIX: 753
-# DOMAIN-WILDCARD: 1
-# USER-AGENT: 3
-# TOTAL: 769
-# SOURCES: acl4ssr, dlc, fork, quixoticheart
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Microsoft/Microsoft.list
+# Auto-synced daily: rules=766, ip_normalized=0, noise_stripped=3
 DOMAIN,aurora-customization-usw2.lithium.com
 DOMAIN,github-api.arkoselabs.com
 DOMAIN,github-cloud.s3.amazonaws.com
@@ -781,6 +766,3 @@ DOMAIN-KEYWORD,1drv
 DOMAIN-KEYWORD,onedrive
 DOMAIN-KEYWORD,skydrive
 DOMAIN-WILDCARD,onedrive.*
-USER-AGENT,Microsoft*
-USER-AGENT,OneDrive*
-USER-AGENT,OneDriveiOSApp*

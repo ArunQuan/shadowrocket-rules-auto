@@ -1,16 +1,5 @@
-# Mirrored from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Nintendo/Nintendo.list
-# Auto-synced daily with guaranteed ,no-resolve on all IP rules.
-# NAME: Nintendo
-# AUTHOR: SynlenceLab
-# REPO: https://github.com/SynlenceLab/SynlenceRule
-# DESC: 任天堂
-# UPDATED: 2026-12-02
-# UPSTREAM: 2026-10-27
-# DOMAIN-SUFFIX: 129
-# IP-CIDR: 1
-# TOTAL: 130
-# SOURCES: acl4ssr, dlc, fork, lmfirefly
-
+# Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Nintendo/Nintendo.list
+# Auto-synced daily: rules=130, ip_normalized=0, noise_stripped=0
 DOMAIN-SUFFIX,100classicbooks.com
 DOMAIN-SUFFIX,ac-pocketcamp.com
 DOMAIN-SUFFIX,amiibo.com
