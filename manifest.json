@@ -1,10 +1,10 @@
 {
   "schema_version": 3,
-  "built_at_utc": "2026-12-18T07:06:29Z",
+  "built_at_utc": "2026-12-19T06:09:10Z",
   "adblock_scope": "foreign-only-lightweight-ruleset",
   "mirrored_rulesets": 34,
   "core_ruleset_counts": {
-    "China": 108660,
+    "China": 108633,
     "Global": 24460,
     "Apple": 1594,
     "AI": 278
@@ -12,8 +12,8 @@
   "microsoft_cn_rules": 56,
   "global_deduped": 5246,
   "supplement_direct": 79,
-  "supplement_proxy": 78,
-  "adblock_rules": 3684,
+  "supplement_proxy": 79,
+  "adblock_rules": 3679,
   "domestic_adblock_stripped": 988,
   "custom_rules": 0,
   "outputs": [

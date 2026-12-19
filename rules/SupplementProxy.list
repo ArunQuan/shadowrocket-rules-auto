@@ -1,6 +1,6 @@
 # SupplementProxy.list — Auto-compiled daily from ACL4SSR Proxy/GFW + GFWList
 # Excludes any domain already covered by upstream RULE-SETs.
-# Total: 78
+# Total: 79
 DOMAIN-SUFFIX,51papaya.com
 DOMAIN-SUFFIX,85.17.73.31
 DOMAIN-SUFFIX,adultfriendfinder.com
@@ -37,6 +37,7 @@ DOMAIN-SUFFIX,hkcitycreation.com
 DOMAIN-SUFFIX,hkcourtnews.com
 DOMAIN-SUFFIX,hkfeature.com
 DOMAIN-SUFFIX,hysteria.network
+DOMAIN-SUFFIX,itsacg.com
 DOMAIN-SUFFIX,javhd.com
 DOMAIN-SUFFIX,jspm.io
 DOMAIN-SUFFIX,lifesitenews.com

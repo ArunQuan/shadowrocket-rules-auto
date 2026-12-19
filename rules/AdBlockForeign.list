@@ -1,6 +1,6 @@
 # AdBlockForeign.list — Lightweight, OOM-safe, foreign-only AdBlock RULE-SET
-# Sources: PeterLowe(3585), AWAvenue-Ads-Rule(980), Sukka-reject-non-ip(156), Sukka-reject-no-drop(41), Sukka-reject-drop(28) + core foreign ad networks
-# Domestic domains stripped: 988 | Kept rules: 3684 (placed AFTER all CN direct rules)
+# Sources: PeterLowe(3580), AWAvenue-Ads-Rule(980), Sukka-reject-non-ip(156), Sukka-reject-no-drop(41), Sukka-reject-drop(28) + core foreign ad networks
+# Domestic domains stripped: 988 | Kept rules: 3679 (placed AFTER all CN direct rules)
 DOMAIN-SUFFIX,1-1ads.com
 DOMAIN-SUFFIX,101com.com
 DOMAIN-SUFFIX,180hits.de
@@ -842,7 +842,6 @@ DOMAIN-SUFFIX,als-svc.nytimes.com
 DOMAIN-SUFFIX,amazingcounters.com
 DOMAIN-SUFFIX,amazon-adsystem.com
 DOMAIN-SUFFIX,americash.com
-DOMAIN-SUFFIX,ampscamp.net
 DOMAIN-SUFFIX,amung.us
 DOMAIN-SUFFIX,analytics-fe.digital-cloud-prem.medallia.eu
 DOMAIN-SUFFIX,analytics-production.hapyak.com
@@ -877,7 +876,6 @@ DOMAIN-SUFFIX,analytics.tempy.email
 DOMAIN-SUFFIX,analytics.tiktok.com
 DOMAIN-SUFFIX,analytics.xelondigital.com
 DOMAIN-SUFFIX,analytics.yahoo.com
-DOMAIN-SUFFIX,analyticsapi.happypancake.net
 DOMAIN-SUFFIX,ancientact.com
 DOMAIN-SUFFIX,androiddownload.net
 DOMAIN-SUFFIX,aniview.com
@@ -1337,6 +1335,7 @@ DOMAIN-SUFFIX,communications.melitaltd.com
 DOMAIN-SUFFIX,compactbanner.com
 DOMAIN-SUFFIX,comparereaction.com
 DOMAIN-SUFFIX,compilework.com
+DOMAIN-SUFFIX,comprabanner.it
 DOMAIN-SUFFIX,conditionchange.com
 DOMAIN-SUFFIX,conductrics.com
 DOMAIN-SUFFIX,confiant-integrations.net
@@ -1383,7 +1382,6 @@ DOMAIN-SUFFIX,counter.search.bg
 DOMAIN-SUFFIX,counter.snackly.co
 DOMAIN-SUFFIX,counting.kmindex.ru
 DOMAIN-SUFFIX,coupling-media.de
-DOMAIN-SUFFIX,cowbelltime.com
 DOMAIN-SUFFIX,coxmt.com
 DOMAIN-SUFFIX,cozyhillside.com
 DOMAIN-SUFFIX,cpalead.com
@@ -1491,7 +1489,6 @@ DOMAIN-SUFFIX,dockdigestion.com
 DOMAIN-SUFFIX,dogcollarfavourbluff.com
 DOMAIN-SUFFIX,domaining.in
 DOMAIN-SUFFIX,domdex.com
-DOMAIN-SUFFIX,doqpm.click
 DOMAIN-SUFFIX,dotmetrics.net
 DOMAIN-SUFFIX,doubleclick-cn.net
 DOMAIN-SUFFIX,doubleclick.com
@@ -1890,7 +1887,6 @@ DOMAIN-SUFFIX,iad.anm.co.uk
 DOMAIN-SUFFIX,iadnet.com
 DOMAIN-SUFFIX,ibillboard.com
 DOMAIN-SUFFIX,icptrack.com
-DOMAIN-SUFFIX,icywinter.com
 DOMAIN-SUFFIX,id5-sync.com
 DOMAIN-SUFFIX,idealadvertising.net
 DOMAIN-SUFFIX,idevaffiliate.com
@@ -1905,7 +1901,6 @@ DOMAIN-SUFFIX,imagecash.net
 DOMAIN-SUFFIX,images-pw.secureserver.net
 DOMAIN-SUFFIX,img.prohardver.hu
 DOMAIN-SUFFIX,imgpromo.easyrencontre.com
-DOMAIN-SUFFIX,immensehoney.com
 DOMAIN-SUFFIX,imonomy.com
 DOMAIN-SUFFIX,imp.i312864.net
 DOMAIN-SUFFIX,impchkdsp.com
@@ -2372,6 +2367,7 @@ DOMAIN-SUFFIX,neudesicmediagroup.com
 DOMAIN-SUFFIX,newads.bangbros.com
 DOMAIN-SUFFIX,newnet.qsrch.com
 DOMAIN-SUFFIX,newnudecash.com
+DOMAIN-SUFFIX,news-bobeho.com
 DOMAIN-SUFFIX,newsadsppush.com
 DOMAIN-SUFFIX,newsbotnet.com
 DOMAIN-SUFFIX,newt1.adultadworld.com
@@ -2421,7 +2417,6 @@ DOMAIN-SUFFIX,offer.sponsorpay.com
 DOMAIN-SUFFIX,offerforge.com
 DOMAIN-SUFFIX,offermatica.com
 DOMAIN-SUFFIX,offers.gateway-lts450.com
-DOMAIN-SUFFIX,offers.ltsc-has.com
 DOMAIN-SUFFIX,offshoregeology.com
 DOMAIN-SUFFIX,ogads-pa.googleapis.com
 DOMAIN-SUFFIX,oglasi.posjetnica.com
@@ -2829,6 +2824,7 @@ DOMAIN-SUFFIX,ruralrobin.com
 DOMAIN-SUFFIX,s.adroll.com
 DOMAIN-SUFFIX,s.appreports.net
 DOMAIN-SUFFIX,s.dmmew.com
+DOMAIN-SUFFIX,s.ocado.com
 DOMAIN-SUFFIX,s.onlinharshmadia.com
 DOMAIN-SUFFIX,s.uuidksinc.net
 DOMAIN-SUFFIX,s20dh7e9dh.com
@@ -2875,7 +2871,6 @@ DOMAIN-SUFFIX,sedotracker.com
 DOMAIN-SUFFIX,segment-cdn.producthunt.com
 DOMAIN-SUFFIX,selectivesummer.com
 DOMAIN-SUFFIX,semasio.net
-DOMAIN-SUFFIX,sendmepixel.com
 DOMAIN-SUFFIX,seraphichorizon.com
 DOMAIN-SUFFIX,serendipityecho.com
 DOMAIN-SUFFIX,serv0.com
@@ -2967,7 +2962,6 @@ DOMAIN-SUFFIX,soicos.com
 DOMAIN-SUFFIX,sombersea.com
 DOMAIN-SUFFIX,sombersquirrel.com
 DOMAIN-SUFFIX,sombersurprise.com
-DOMAIN-SUFFIX,somniture.stuff.co.nz
 DOMAIN-SUFFIX,somoaudience.com
 DOMAIN-SUFFIX,sonobi.com
 DOMAIN-SUFFIX,sourcepoint.vice.com
@@ -3268,6 +3262,7 @@ DOMAIN-SUFFIX,trackedlink.net
 DOMAIN-SUFFIX,trackedweb.net
 DOMAIN-SUFFIX,tracker.bannerflow.com
 DOMAIN-SUFFIX,tracker.cdnbye.com
+DOMAIN-SUFFIX,tracker.clawodoo.com
 DOMAIN-SUFFIX,tracker.colatv88xb.cc
 DOMAIN-SUFFIX,tracker.icerocket.com
 DOMAIN-SUFFIX,tracker.metricool.com
