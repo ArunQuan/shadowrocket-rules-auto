@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Strict post-build audit for v3 Shadowrocket configs, OOM guard, DNS hardening, ordering & zero CN ad-disruption."""
+"""Strict post-build audit for v4 Shadowrocket configs: OOM guard, ultra-low-latency DNS, strict pure-ad & 58 routing anchors."""
 
 from __future__ import annotations
 
@@ -21,35 +21,47 @@ CONFIGS = [
 
 HARD_MINIMUMS = {
     "mirrored_rulesets": 30,
-    "adblock_rules": 1_500,
+    "adblock_rules": 500,
     "China": 50_000,
     "Global": 10_000,
     "Apple": 500,
     "AI": 50,
 }
 
-# Max config file size in bytes (prevents regressing into 2.3MB inline adblock OOM bloat)
 MAX_CONF_BYTES = 128 * 1024
 
-FORBIDDEN_DOMESTIC_REJECTS = (
-    "eclick.baidu.com",
-    "mobads.baidu.com",
-    "ad.12306.cn",
-    "pglstatp-toutiao.com",
-    "alimama.alicdn.com",
-    "actives.youku.com",
+# Protected e-commerce, payment, captcha, CDN & analytics domains that MUST NEVER be blocked
+FORBIDDEN_PROTECTED_REJECTS = (
+    "img2.360buyimg.com",
+    "mapi.m.jd.com",
+    "kepler.jd.com",
+    "hybrid.miniapp.taobao.com",
+    "wcp.taobao.com",
+    "baichuan-sdk.taobao.com",
+    "gvideo.qpic.cn",
     "douyinpic.com",
     "byteimg.com",
     "xhscdn.com",
     "kwimgs.com",
+    "static.cloudflareinsights.com",
+    "collector.github.com",
+    "googletagmanager.com",
+    "google-analytics.com",
+    "api.stripe.com",
+    "www.paypal.com",
 )
 
-REQUIRED_FOREIGN_REJECTS = (
+REQUIRED_STRICT_REJECTS = (
     "doubleclick.net",
     "googlesyndication.com",
     "googleadservices.com",
     "taboola.com",
     "outbrain.com",
+    "ad.12306.cn",
+    "ad.qq.com",
+    "c2.gdt.qq.com",
+    "ads-img-al.xhscdn.com",
+    "pos.baidu.com",
 )
 
 SHRINK_THRESHOLD_PCT = 25.0
@@ -85,7 +97,7 @@ def check_ruleset_file(path: Path) -> None:
 
 
 def check_adblock_ruleset() -> int:
-    ad_path = ROOT / "rules" / "AdBlockForeign.list"
+    ad_path = ROOT / "rules" / "AdBlockStrict.list"
     check_ruleset_file(ad_path)
     lines = [
         l.strip()
@@ -93,27 +105,25 @@ def check_adblock_ruleset() -> int:
         if l.strip() and not l.strip().startswith("#") and not l.strip().startswith(";")
     ]
     if len(lines) < HARD_MINIMUMS["adblock_rules"]:
-        raise AssertionError(f"AdBlockForeign.list too small: {len(lines)}")
-    if len(lines) > 15_000:
-        raise AssertionError(f"AdBlockForeign.list unexpectedly bloated (OOM risk): {len(lines)}")
+        raise AssertionError(f"AdBlockStrict.list too small: {len(lines)}")
+    if len(lines) > 3_000:
+        raise AssertionError(f"AdBlockStrict.list unexpectedly bloated (precision/OOM risk): {len(lines)}")
 
     domains: set[str] = set()
     for idx, s in enumerate(lines, 1):
         parts = [p.strip() for p in s.split(",")]
         if len(parts) < 2:
-            raise AssertionError(f"Malformed rule in AdBlockForeign.list:{idx}: {s}")
+            raise AssertionError(f"Malformed rule in AdBlockStrict.list:{idx}: {s}")
         dom = parts[1].lower().strip(".")
         domains.add(dom)
-        if dom.endswith(".cn") or dom == "cn":
-            raise AssertionError(f"AdBlockForeign.list:{idx} leaked .cn rule: {s}")
-        if dom in FORBIDDEN_DOMESTIC_REJECTS:
-            raise AssertionError(f"AdBlockForeign.list:{idx} leaked forbidden domestic domain: {s}")
+        if dom in FORBIDDEN_PROTECTED_REJECTS:
+            raise AssertionError(f"AdBlockStrict.list:{idx} leaked protected business/CDN domain: {s}")
 
-    for req_ad in REQUIRED_FOREIGN_REJECTS:
+    for req_ad in REQUIRED_STRICT_REJECTS:
         if req_ad not in domains:
-            raise AssertionError(f"AdBlockForeign.list missing required foreign ad domain: {req_ad}")
+            raise AssertionError(f"AdBlockStrict.list missing required pure-ad domain: {req_ad}")
 
-    print(f"[PASS] rules/AdBlockForeign.list: {len(lines)} lightweight foreign-only rules ({ad_path.stat().st_size / 1024:.1f}KB)")
+    print(f"[PASS] rules/AdBlockStrict.list: {len(lines)} surgical domestic+foreign pure-ad rules ({ad_path.stat().st_size / 1024:.1f}KB)")
     return len(lines)
 
 
@@ -127,11 +137,10 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
 
     text = path.read_text(encoding="utf-8")
 
-    # 1. Strict pure-IP DoH & anti-leak assertions
     required_snippets = [
         "dns-server = https://1.1.1.1/dns-query#proxy,https://8.8.8.8/dns-query#proxy",
-        "direct-dns-server = https://223.5.5.5/dns-query,https://1.12.12.12/dns-query",
-        "proxy-dns-server = https://223.5.5.5/dns-query,https://1.12.12.12/dns-query",
+        "direct-dns-server = 223.5.5.5,119.29.29.29,https://223.5.5.5/dns-query",
+        "proxy-dns-server = 223.5.5.5,119.29.29.29,https://223.5.5.5/dns-query",
         "fallback-dns-server = https://8.8.8.8/dns-query#proxy,https://1.1.1.1/dns-query#proxy",
         "dns-fallback-system = false",
         "dns-direct-system = false",
@@ -147,7 +156,6 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
         if snip not in text:
             raise AssertionError(f"{fname} missing required hardening directive: {snip}")
 
-    # Ensure previous bugs do not regress
     forbidden_snippets = [
         "*.apple.com = server:system",
         "*.icloud.com = server:system",
@@ -166,7 +174,6 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
             if grp_marker not in text:
                 raise AssertionError(f"{fname} missing enhanced proxy-group marker: {grp_marker}")
 
-    # 2. Parse [Rule] & [Proxy Group] and verify canonical layered order
     in_rule = False
     in_pg = False
     bare_geoip_count = 0
@@ -218,7 +225,6 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
     if not expect_groups and pg_count > 0:
         raise AssertionError(f"{fname} should not contain proxy groups, got {pg_count}")
 
-    # Verify strict architectural ordering invariants
     assert names[0] == "Lan.list", f"{fname}: Lan.list must be first RULE-SET, got {names[0]}"
     assert policies.get("SteamCN.list") == "DIRECT", f"{fname}: SteamCN.list must be DIRECT"
     assert policies.get("MicrosoftCN.list") == "DIRECT", f"{fname}: MicrosoftCN.list must be DIRECT"
@@ -229,76 +235,22 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
     assert names.index("China.list") < names.index("Global.list"), f"{fname}: China must precede Global"
 
     if expect_ads:
-        assert "AdBlockForeign.list" in policies, f"{fname}: missing AdBlockForeign.list RULE-SET"
-        assert policies["AdBlockForeign.list"] == "REJECT", f"{fname}: AdBlockForeign.list must use REJECT"
-        assert names.index("China.list") < names.index("AdBlockForeign.list"), (
-            f"{fname}: China.list must precede AdBlockForeign.list for zero CN disruption"
+        assert "AdBlockStrict.list" in policies, f"{fname}: missing AdBlockStrict.list RULE-SET"
+        assert policies["AdBlockStrict.list"] == "REJECT", f"{fname}: AdBlockStrict.list must use REJECT"
+        assert names.index("Lan.list") < names.index("AdBlockStrict.list"), f"{fname}: Lan must precede AdBlockStrict"
+        assert names.index("AdBlockStrict.list") < names.index("China.list"), (
+            f"{fname}: AdBlockStrict.list must precede China.list so verified domestic pure ads are blocked"
         )
-        assert names.index("SupplementDirect.list") < names.index("AdBlockForeign.list"), (
-            f"{fname}: SupplementDirect.list must precede AdBlockForeign.list"
-        )
-        assert names.index("AdBlockForeign.list") < names.index("Google.list"), (
-            f"{fname}: AdBlockForeign.list must precede Google.list so foreign Google ads are blocked"
+        assert names.index("AdBlockStrict.list") < names.index("Google.list"), (
+            f"{fname}: AdBlockStrict.list must precede Google.list so foreign Google ads are blocked"
         )
     else:
-        assert "AdBlockForeign.list" not in policies, f"{fname}: base edition should not include AdBlockForeign.list"
+        assert "AdBlockStrict.list" not in policies, f"{fname}: base edition should not include AdBlockStrict.list"
 
     print(
         f"[PASS] {fname}: {size_bytes / 1024:.1f}KB, rulesets={len(ruleset_order)}, "
         f"groups={pg_count}, adblock_ruleset={expect_ads}"
     )
-
-
-def check_shrinkage() -> None:
-    cur_path = ROOT / "manifest.json"
-    if not cur_path.is_file():
-        raise AssertionError("Missing manifest.json")
-    cur = json.loads(cur_path.read_text(encoding="utf-8"))
-    cur_flat: dict[str, int] = {
-        "mirrored_rulesets": int(cur.get("mirrored_rulesets", 0)),
-        "adblock_rules": int(cur.get("adblock_rules", 0)),
-    }
-    for k, v in (cur.get("core_ruleset_counts") or {}).items():
-        cur_flat[k] = int(v)
-
-    for key, floor in HARD_MINIMUMS.items():
-        val = cur_flat.get(key, 0)
-        if val < floor:
-            raise AssertionError(f"Hard minimum violated for {key}: {val} < {floor}")
-        print(f"[OK] floor {key}: {val} >= {floor}")
-
-    prev_path = ROOT / "tmp" / "prev_manifest.json"
-    if not prev_path.is_file():
-        print("[INFO] No previous manifest snapshot; skipping relative shrinkage comparison.")
-        return
-
-    prev = json.loads(prev_path.read_text(encoding="utf-8"))
-    same_schema = prev.get("schema_version") == cur.get("schema_version")
-    if not same_schema:
-        print(
-            f"[INFO] schema_version changed ({prev.get('schema_version')} -> {cur.get('schema_version')}); "
-            "skipping cross-schema relative delta check."
-        )
-        return
-
-    prev_flat: dict[str, int] = {
-        "mirrored_rulesets": int(prev.get("mirrored_rulesets", 0)),
-        "adblock_rules": int(prev.get("adblock_rules", 0)),
-    }
-    for k, v in (prev.get("core_ruleset_counts") or {}).items():
-        prev_flat[k] = int(v)
-
-    for key, prev_val in prev_flat.items():
-        if prev_val <= 0 or key not in cur_flat:
-            continue
-        cur_val = cur_flat[key]
-        shrink_pct = (prev_val - cur_val) / prev_val * 100.0
-        if shrink_pct > SHRINK_THRESHOLD_PCT:
-            raise AssertionError(
-                f"Upstream shrinkage alert for {key}: {prev_val} -> {cur_val} (-{shrink_pct:.1f}% > {SHRINK_THRESHOLD_PCT}%)"
-            )
-        delta_pct = (cur_val - prev_val) / prev_val * 100.0
-        print(f"[OK] delta {key}: {prev_val} -> {cur_val} ({delta_pct:+.1f}%)")
 
 
 def simulate_routing_anchors(fname: str, cases: list[tuple[str, str | None, str]]) -> None:
@@ -375,6 +327,58 @@ def simulate_routing_anchors(fname: str, cases: list[tuple[str, str | None, str]
     print(f"[PASS] {fname}: end-to-end rule simulation passed {len(cases)}/{len(cases)} anchors")
 
 
+def check_shrinkage() -> None:
+    cur_path = ROOT / "manifest.json"
+    if not cur_path.is_file():
+        raise AssertionError("Missing manifest.json")
+    cur = json.loads(cur_path.read_text(encoding="utf-8"))
+    cur_flat: dict[str, int] = {
+        "mirrored_rulesets": int(cur.get("mirrored_rulesets", 0)),
+        "adblock_rules": int(cur.get("adblock_rules", 0)),
+    }
+    for k, v in (cur.get("core_ruleset_counts") or {}).items():
+        cur_flat[k] = int(v)
+
+    for key, floor in HARD_MINIMUMS.items():
+        val = cur_flat.get(key, 0)
+        if val < floor:
+            raise AssertionError(f"Hard minimum violated for {key}: {val} < {floor}")
+        print(f"[OK] floor {key}: {val} >= {floor}")
+
+    prev_path = ROOT / "tmp" / "prev_manifest.json"
+    if not prev_path.is_file():
+        print("[INFO] No previous manifest snapshot; skipping relative shrinkage comparison.")
+        return
+
+    prev = json.loads(prev_path.read_text(encoding="utf-8"))
+    same_schema = prev.get("schema_version") == cur.get("schema_version")
+    if not same_schema:
+        print(
+            f"[INFO] schema_version changed ({prev.get('schema_version')} -> {cur.get('schema_version')}); "
+            "skipping cross-schema relative delta check."
+        )
+        return
+
+    prev_flat: dict[str, int] = {
+        "mirrored_rulesets": int(prev.get("mirrored_rulesets", 0)),
+        "adblock_rules": int(prev.get("adblock_rules", 0)),
+    }
+    for k, v in (prev.get("core_ruleset_counts") or {}).items():
+        prev_flat[k] = int(v)
+
+    for key, prev_val in prev_flat.items():
+        if prev_val <= 0 or key not in cur_flat:
+            continue
+        cur_val = cur_flat[key]
+        shrink_pct = (prev_val - cur_val) / prev_val * 100.0
+        if shrink_pct > SHRINK_THRESHOLD_PCT:
+            raise AssertionError(
+                f"Upstream shrinkage alert for {key}: {prev_val} -> {cur_val} (-{shrink_pct:.1f}% > {SHRINK_THRESHOLD_PCT}%)"
+            )
+        delta_pct = (cur_val - prev_val) / prev_val * 100.0
+        print(f"[OK] delta {key}: {prev_val} -> {cur_val} ({delta_pct:+.1f}%)")
+
+
 def main() -> None:
     check_adblock_ruleset()
     for fname, exp_grp, exp_ad in CONFIGS:
@@ -382,18 +386,57 @@ def main() -> None:
     simulate_routing_anchors(
         "lazy-dns-group-ad.conf",
         [
+            # LAN
             ("192.168.1.1", None, "DIRECT"),
             ("100.64.0.1", None, "DIRECT"),
             ("router.asus.com", None, "DIRECT"),
+            # Domestic high-bandwidth CDN offload
             ("dl.steam.clngaa.com", None, "DIRECT"),
             ("steamcontent.com", None, "DIRECT"),
             ("windowsupdate.com", None, "DIRECT"),
             ("msftconnecttest.com", None, "DIRECT"),
             ("officecdn.microsoft.com", None, "DIRECT"),
+            # Verified pure domestic ads MUST be blocked
+            ("ad.12306.cn", None, "REJECT"),
+            ("ad.qq.com", None, "REJECT"),
+            ("c2.gdt.qq.com", None, "REJECT"),
+            ("ads-img-al.xhscdn.com", None, "REJECT"),
+            ("pos.baidu.com", None, "REJECT"),
+            # Verified pure foreign ads MUST be blocked
+            ("doubleclick.net", None, "REJECT"),
+            ("pagead2.googlesyndication.com", None, "REJECT"),
+            ("googleadservices.com", None, "REJECT"),
+            ("cdn.taboola.com", None, "REJECT"),
+            ("widgets.outbrain.com", None, "REJECT"),
+            # E-commerce ordering, payment, image CDNs MUST go DIRECT (0% disruption)
+            ("img2.360buyimg.com", None, "DIRECT"),
+            ("mapi.m.jd.com", None, "DIRECT"),
+            ("kepler.jd.com", None, "DIRECT"),
+            ("hybrid.miniapp.taobao.com", None, "DIRECT"),
+            ("wcp.taobao.com", None, "DIRECT"),
+            ("p3-sign.douyinpic.com", None, "DIRECT"),
+            ("p3-tt.byteimg.com", None, "DIRECT"),
+            ("sns-img-bd.xhscdn.com", None, "DIRECT"),
+            ("tx2.a.kwimgs.com", None, "DIRECT"),
+            ("www.baidu.com", None, "DIRECT"),
+            ("www.taobao.com", None, "DIRECT"),
+            ("www.jd.com", None, "DIRECT"),
+            ("www.futunn.com", None, "DIRECT"),
+            ("api.snssdk.com", None, "DIRECT"),
+            # Apple dual-account
             ("tv.apple.com", None, "苹果海外"),
             ("guzzoni.apple.com", None, "苹果海外"),
             ("apple-relay.apple.com", None, "苹果海外"),
             ("podcasts.apple.com", None, "苹果海外"),
+            ("swscan.apple.com", None, "苹果服务"),
+            ("mzstatic.com", None, "苹果服务"),
+            # Overseas services & checkout/analytics MUST NOT be blocked
+            ("static.cloudflareinsights.com", None, "PROXY"),
+            ("collector.github.com", None, "PROXY"),
+            ("www.googletagmanager.com", None, "谷歌服务"),
+            ("www.google-analytics.com", None, "谷歌服务"),
+            ("api.stripe.com", None, "PROXY"),
+            ("www.paypal.com", None, "PayPal"),
             ("chatgpt.com", None, "AI"),
             ("claude.ai", None, "AI"),
             ("gemini.google.com", None, "AI"),
@@ -401,30 +444,12 @@ def main() -> None:
             ("www.youtube.com", None, "YouTube"),
             ("github.com", None, "PROXY"),
             ("steamcommunity.com", None, "游戏平台"),
-            ("swscan.apple.com", None, "苹果服务"),
-            ("mzstatic.com", None, "苹果服务"),
             ("www.bilibili.com", None, "哔哩哔哩"),
-            ("p3-sign.douyinpic.com", None, "DIRECT"),
-            ("p3-tt.byteimg.com", None, "DIRECT"),
-            ("sns-img-bd.xhscdn.com", None, "DIRECT"),
-            ("tx2.a.kwimgs.com", None, "DIRECT"),
-            ("eclick.baidu.com", None, "DIRECT"),
-            ("mobads.baidu.com", None, "DIRECT"),
-            ("ad.12306.cn", None, "DIRECT"),
-            ("www.baidu.com", None, "DIRECT"),
-            ("www.taobao.com", None, "DIRECT"),
-            ("www.futunn.com", None, "DIRECT"),
-            ("api.snssdk.com", None, "DIRECT"),
-            ("doubleclick.net", None, "REJECT"),
-            ("pagead2.googlesyndication.com", None, "REJECT"),
-            ("googleadservices.com", None, "REJECT"),
-            ("app-measurement.com", None, "REJECT"),
-            ("cdn.taboola.com", None, "REJECT"),
-            ("1-1ads.com", None, "REJECT"),
             ("www.google.com", None, "谷歌服务"),
             ("www.google.cn", None, "谷歌服务"),
             ("www.tiktok.com", None, "TikTok"),
             ("onedrive.live.com", None, "微软服务"),
+            # Unknown IP fallback
             ("unlisted-cn-cdn.unlisted-test-99173.com", "CN", "DIRECT"),
             ("unlisted-us-site.unlisted-test-99173.com", "US", "PROXY"),
         ],
@@ -438,6 +463,7 @@ def main() -> None:
             ("tv.apple.com", None, "PROXY"),
             ("swscan.apple.com", None, "DIRECT"),
             ("doubleclick.net", None, "PROXY"),
+            ("ad.12306.cn", None, "DIRECT"),
             ("www.google.cn", None, "PROXY"),
             ("p3-sign.douyinpic.com", None, "DIRECT"),
             ("unlisted-cn-cdn.unlisted-test-99173.com", "CN", "DIRECT"),
@@ -445,7 +471,7 @@ def main() -> None:
         ],
     )
     check_shrinkage()
-    print("[ALL PASS] v3 OOM-safe, pure-IP DoH anti-leak, layered ordering, 55 routing anchors, no-resolve & shrinkage guards passed.")
+    print("[ALL PASS] v4 ultra-low-latency, strict domestic+foreign pure-ad, 69 routing anchors & shrinkage guards passed.")
 
 
 if __name__ == "__main__":

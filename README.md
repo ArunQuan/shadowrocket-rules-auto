@@ -2,24 +2,19 @@
 
 自托管的 **iOS Shadowrocket（小火箭）** 全自动 DNS 防泄露分流规则仓库，综合权威上游规则、严密 DNS 防泄露与苹果国内外双账号优化，**全部规则表镜像自托管在本仓库内**（彻底不怕第三方个人仓库删库）。
 
-## 核心特性（v3 架构升级）
+## 核心特性（v4 极限低延迟 + 国内外精准纯广告）
 
 - **精准分层分流（对标 Sukka / Aethersailor 黄金顺序）**：
-  - `Lan` 局域网域名与私有 IP 置顶直连，零额外遍历开销；
-  - `SteamCN` 与 `MicrosoftCN`（微软更新/Office CDN/联网检测）独立强制直连，告别游戏/系统更新烧光 VPS 流量；
-  - 国内生态（抖音/小红书/微信/B站/淘宝/百度/`China.list` + 短视频图片 CDN 守护集）全部排在去广告与 `Global.list` 之前直连；
-  - 未知域名经远程 DoH 解析后按 `GEOIP,CN,DIRECT` 二次判断，国外及不确定流量走 `FINAL,PROXY,force-remote-dns`。
-- **严密防 DNS 泄露 & 零自举延迟（纯 IP 形态 DoH）**：
-  - `dns-server` 与 `fallback-dns-server` 均使用代理隧道纯 IP 加密 DoH（`1.1.1.1` / `8.8.8.8` `#proxy`），彻底堵死超时回退到国内 DNS 的泄露与污染风险；
-  - `direct-dns-server` 与 `proxy-dns-server` 使用国内纯 IP 加密 DoH（阿里 `223.5.5.5` / 腾讯 `1.12.12.12`），消除域名型 DoH 冷启动自举卡顿；
-  - 禁止回落系统 DNS（`dns-fallback-system = false`、`allow-dns-all = false`、`allow-dns-svcb = false`、`block-quic = all-proxy`），全部 IP 规则自动补齐 `,no-resolve` 并修复 IPv6 标注与异常规则。
+  - `Lan` 局域网域名与私有 IP 置顶直连；`SteamCN` 与 `MicrosoftCN`（微软更新/Office CDN）独立强制直连，不烧 VPS 流量；
+  - 国内生态（抖音/小红书/微信/B站/淘宝/京东/百度/`China.list` + 短视频图片 CDN 守护集）直连，未知域名经远程 DoH 解析后按 `GEOIP,CN,DIRECT` 二次判断，国外及不确定流量走 `FINAL,PROXY,force-remote-dns`。
+- **极限低延迟防 DNS 泄露**：
+  - 国内直连与节点域名优先使用纯 IP 阿里/腾讯高速解析（`223.5.5.5,119.29.29.29,https://223.5.5.5/dns-query`），省去手机蜂窝下 DoH 冷启动握手延迟；
+  - 未知与海外域名 `dns-server` / `fallback-dns-server` 均走代理隧道纯 IP 加密 DoH（`1.1.1.1` / `8.8.8.8` `#proxy`），彻底杜绝超时回退国内造成的 DNS 泄露与污染；
+  - `block-quic = all-proxy` 保留国内 HTTP/3 加速、阻断海外 QUIC 防止代理断流；地区 `url-test` 设为 `tolerance=50` 杜绝切线抖动。
+- **国内外精准纯广告拦截（仅拦确定纯广告、零下单/图片误杀、零 OOM）**：
+  - 采用 **AWAvenue 秋风 `Only.Ads`（仅纯广告，剔除隐私追踪/统计埋点）+ 核心纯海外广告网络**，经电商下单（淘宝/京东/拼多多/Shopify）、支付（支付宝/Stripe/PayPal）、验证码（Turnstile/reCAPTCHA）、短视频图片 CDN 与页面分析硬白名单清洗，生成约 **~650 条 / ~20 KB 外置 `rules/AdBlockStrict.list`**，主配置仅 **~23 KB**，免安装 MITM 证书。
 - **苹果国内外双账号解耦**：
-  - 新增独立 **`苹果海外`** 策略组（默认 `PROXY`，可单指美国节点），专门接管 Apple TV+、Apple News、Apple Intelligence、外区 Podcasts；
-  - 常规 **`苹果服务`** 策略组默认 `DIRECT`（App Store 下载 CDN、系统更新、国区 iCloud 满速不费流量），且移除 `[Host]` 中宽泛的 `*.apple.com = server:system`，避免污染海外苹果服务；
-  - 地区 `url-test` 全部升级为 `tolerance=50`，消除 1ms 抖动引发的频繁切节点与 AI/支付掉线。
-- **超轻量外置去广告（iOS 50MB 内存安全 + 国内零误杀）**：
-  - 彻底告别旧版 2.3MB / 5.6 万条内联广告导致的小火箭 OOM 闪退；改用 **Peter Lowe's Adservers + Sukka `reject_non_ip` + AWAvenue 秋风广告规则 + 纯海外核心广告网络**，经国内全量剔除与折叠生成约 **~3,600 条 / ~85KB 外置 `rules/AdBlockForeign.list`**，主配置文件仅约 **23KB**（瘦身 99%）；
-  - 排在所有国内直连规则之后，**100% 杜绝国内短视频、图片、微信、外卖、银行误杀**，免安装 MITM 证书。
+  - 独立 **`苹果海外`** 策略组（默认 `PROXY`，可单指美国节点，专管 Apple TV+ / Apple News / Apple Intelligence / 外区 Podcasts）与常规 **`苹果服务`**（默认 `DIRECT`，下载满速不费流量）完全解耦。
 
 ---
 
@@ -28,9 +23,9 @@
 | 版本 | 适用场景 | 订阅链接 | 二维码 |
 | --- | --- | --- | :---: |
 | **含策略组 · 基础版（双苹果账号推荐）** | 可按应用（AI / 流媒体 / TikTok / **苹果服务**）分别指定节点 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group.conf` | ![group](qrcodes/lazy-dns-group.png) |
-| **含策略组 · 仅去国外广告版（推荐主力）** | 含策略组 + 仅屏蔽海外广告（国内零误杀） | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group-ad.conf` | ![group-ad](qrcodes/lazy-dns-group-ad.png) |
-| **无策略组 · 基础版** | 最简洁，所有外网流量统一走当前选中节点 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns.conf` | ![base](qrcodes/lazy-dns.png) |
-| **无策略组 · 仅去国外广告版** | 无策略组 + 仅屏蔽海外广告（国内零误杀） | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-ad.conf` | ![ad](qrcodes/lazy-dns-ad.png) |
+| **含策略组 · 国内外精准去广告版（推荐主力）** | 含策略组 + 国内外精准纯广告拦截（零下单/图片误杀） | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group-ad.conf` | ![group-ad](qrcodes/lazy-dns-group-ad.png) |
+| **无策略组 · 基础版** | 最简洁，极限低延迟 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns.conf` | ![base](qrcodes/lazy-dns.png) |
+| **无策略组 · 国内外精准去广告版** | 无策略组 + 国内外精准纯广告拦截（零下单/图片误杀） | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-ad.conf` | ![ad](qrcodes/lazy-dns-ad.png) |
 
 ---
 
@@ -84,7 +79,7 @@
 - 每日北京时间 **09:15** 通过 GitHub Actions 自动同步权威公开上游：
   - `Johnshall/Shadowrocket-ADBlock-Rules-Forever`（基础骨架与策略组模板）
   - `SynlenceLab/SynlenceRule`（全部细分规则表，全量镜像至 `rules/` 并清洗噪声、规范 IPv6/IP-CIDR、补齐 `,no-resolve`）
-  - `Peter Lowe's Adservers` + `SukkaW/Surge`（`ruleset.skk.moe`：`microsoft_cdn`、`reject_non_ip`）+ `TG-Twilight/AWAvenue-Ads-Rule`
+  - `TG-Twilight/AWAvenue-Ads-Rule`（`Only.Ads` 纯广告专版）+ `SukkaW/Surge`（`ruleset.skk.moe`：`microsoft_cdn`）
   - `v2fly/domain-list-community` + `ACL4SSR/ACL4SSR` + `gfwlist/gfwlist`（每日编译直连/代理补集 + 国内图片 CDN 守护集）
 - **本地更新方式**：内部 `rules/*.list` 规则表会由小火箭自动刷新；如需更新主 `.conf` 文件本身，进「配置 → 远程文件」点一下地址选「使用配置」即可。
 
