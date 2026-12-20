@@ -1,6 +1,6 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Global/Global.list
 # Auto-synced daily: rules=29706, ip_normalized=4, noise_stripped=46
-# Deduplicated against earlier rulesets: removed 5246 redundant entries
+# Deduplicated against earlier rulesets: removed 5248 redundant entries
 DOMAIN-SUFFIX,000webhost.com
 DOMAIN-SUFFIX,01.org
 DOMAIN-SUFFIX,02weqj32.com
@@ -19478,8 +19478,6 @@ DOMAIN-SUFFIX,sundanceignite2016.com
 DOMAIN-SUFFIX,sundayguardianlive.com
 DOMAIN-SUFFIX,sundayready.com
 DOMAIN-SUFFIX,sunmedia.ca
-DOMAIN-SUFFIX,suno.ai
-DOMAIN-SUFFIX,suno.com
 DOMAIN-SUFFIX,sunporno.com
 DOMAIN-SUFFIX,sunskyforum.com
 DOMAIN-SUFFIX,sunta.com.tw
