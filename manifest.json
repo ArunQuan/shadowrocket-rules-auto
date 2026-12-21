@@ -1,10 +1,10 @@
 {
   "schema_version": 4,
-  "built_at_utc": "2026-12-20T15:28:31Z",
+  "built_at_utc": "2026-12-21T07:13:36Z",
   "adblock_scope": "domestic-and-foreign-strict-pure-ads",
   "mirrored_rulesets": 34,
   "core_ruleset_counts": {
-    "China": 108633,
+    "China": 108540,
     "Global": 24458,
     "Apple": 1594,
     "AI": 287
