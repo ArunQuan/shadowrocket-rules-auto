@@ -1,5 +1,5 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Google/Google.list
-# Auto-synced daily: rules=891, ip_normalized=1, noise_stripped=5
+# Auto-synced daily: rules=892, ip_normalized=1, noise_stripped=5
 DOMAIN,google-ohttp-relay-safebrowsing.fastly-edge.com
 DOMAIN-SUFFIX,0emm.com
 DOMAIN-SUFFIX,1e100.net
@@ -22,6 +22,7 @@ DOMAIN-SUFFIX,advertiserscommunity.com
 DOMAIN-SUFFIX,adwords-community.com
 DOMAIN-SUFFIX,adwords.com
 DOMAIN-SUFFIX,adwordsexpress.com
+DOMAIN-SUFFIX,ai.dev
 DOMAIN-SUFFIX,ai.studio
 DOMAIN-SUFFIX,amp.dev
 DOMAIN-SUFFIX,ampproject.com

@@ -1,6 +1,6 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Global/Global.list
 # Auto-synced daily: rules=29706, ip_normalized=4, noise_stripped=46
-# Deduplicated against earlier rulesets: removed 5248 redundant entries
+# Deduplicated against earlier rulesets: removed 5249 redundant entries
 DOMAIN-SUFFIX,000webhost.com
 DOMAIN-SUFFIX,01.org
 DOMAIN-SUFFIX,02weqj32.com
@@ -1049,7 +1049,6 @@ DOMAIN-SUFFIX,ai-bank.ru
 DOMAIN-SUFFIX,ai-kan.net
 DOMAIN-SUFFIX,ai-sdk.dev
 DOMAIN-SUFFIX,ai-wen.net
-DOMAIN-SUFFIX,ai.dev
 DOMAIN-SUFFIX,ai7995.site
 DOMAIN-SUFFIX,ai91porn.cc
 DOMAIN-SUFFIX,aiasahi.jp

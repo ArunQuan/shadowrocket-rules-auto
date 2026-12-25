@@ -1,16 +1,16 @@
 {
   "schema_version": 4,
-  "built_at_utc": "2026-12-24T07:22:54Z",
+  "built_at_utc": "2026-12-25T07:38:33Z",
   "adblock_scope": "domestic-and-foreign-strict-pure-ads",
   "mirrored_rulesets": 34,
   "core_ruleset_counts": {
-    "China": 108494,
-    "Global": 24458,
+    "China": 108432,
+    "Global": 24457,
     "Apple": 1594,
-    "AI": 287
+    "AI": 290
   },
   "microsoft_cn_rules": 56,
-  "global_deduped": 5248,
+  "global_deduped": 5249,
   "supplement_direct": 79,
   "supplement_proxy": 79,
   "adblock_rules": 630,
