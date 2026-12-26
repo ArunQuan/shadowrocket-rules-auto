@@ -1,6 +1,6 @@
 {
   "schema_version": 4,
-  "built_at_utc": "2026-12-25T07:38:33Z",
+  "built_at_utc": "2026-12-26T07:13:26Z",
   "adblock_scope": "domestic-and-foreign-strict-pure-ads",
   "mirrored_rulesets": 34,
   "core_ruleset_counts": {
@@ -12,8 +12,8 @@
   "microsoft_cn_rules": 56,
   "global_deduped": 5249,
   "supplement_direct": 79,
-  "supplement_proxy": 79,
-  "adblock_rules": 630,
+  "supplement_proxy": 80,
+  "adblock_rules": 626,
   "protected_business_stripped": 12,
   "custom_rules": 0,
   "outputs": [
