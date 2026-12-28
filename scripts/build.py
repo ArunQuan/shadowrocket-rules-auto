@@ -27,6 +27,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 RULES_DIR = ROOT / "rules"
+UPSTREAM_CACHE_DIR = ROOT / "upstream"
 QR_DIR = ROOT / "qrcodes"
 TMP_DIR = ROOT / "tmp"
 
@@ -359,17 +360,51 @@ def fetch_text(url: str, retries: int = 3) -> str:
     last_err: Exception | None = None
     for attempt in range(1, retries + 1):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (shadowrocket-rules-auto/3.0)"})
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (shadowrocket-rules-auto/4.1)"})
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = resp.read().decode("utf-8", errors="replace")
-            if "<html" in data[:300].lower() or "<!doctype html" in data[:300].lower():
-                raise RuntimeError(f"Unexpected HTML error response from {url}")
+            head_low = data[:400].lower()
+            if "<html" in head_low or "<!doctype html" in head_low or "<?xml" in head_low:
+                raise RuntimeError(f"Unexpected HTML/XML error response from {url}")
             return data
         except Exception as exc:
             last_err = exc
             if attempt < retries:
                 time.sleep(2 * attempt)
     raise RuntimeError(f"Failed to fetch {url}: {last_err}")
+
+
+def validate_upstream_config(text: str, *, require_groups: bool) -> None:
+    if len(text) < 4096:
+        raise RuntimeError(f"Upstream config suspiciously small ({len(text)} bytes)")
+    if "[General]" not in text or "[Rule]" not in text:
+        raise RuntimeError("Upstream config missing required [General] or [Rule] section")
+    if require_groups and "[Proxy Group]" not in text:
+        raise RuntimeError("Upstream group config missing [Proxy Group] section")
+
+
+def fetch_upstream_config(url: str, cache_name: str, fallback_generated: Path, *, require_groups: bool) -> str:
+    """Fetch upstream Johnshall config with strict anti-poison check & graceful fallback to local cache."""
+    UPSTREAM_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cache_path = UPSTREAM_CACHE_DIR / cache_name
+    try:
+        text = fetch_text(url)
+        validate_upstream_config(text, require_groups=require_groups)
+        cache_path.write_text(text.replace("\r\n", "\n"), encoding="utf-8")
+        print(f"[OK] Fetched upstream {cache_name} ({len(text)} bytes) & refreshed cache.")
+        return text
+    except Exception as exc:
+        print(f"[WARN] Upstream {cache_name} poisoned or unreachable ({exc}); attempting safe fallback...")
+        for cand in (cache_path, fallback_generated):
+            if cand.is_file():
+                cached = cand.read_text(encoding="utf-8", errors="replace")
+                try:
+                    validate_upstream_config(cached, require_groups=require_groups)
+                    print(f"[WARN] Using verified local fallback: {cand.relative_to(ROOT)} ({len(cached)} bytes)")
+                    return cached
+                except Exception as cerr:
+                    print(f"[WARN] Fallback {cand} invalid ({cerr}); trying next...")
+        raise RuntimeError(f"No valid upstream or cached fallback available for {cache_name}: {exc}") from exc
 
 
 def split_sections(text: str) -> list[tuple[str, list[str]]]:
@@ -481,23 +516,29 @@ def sanitize_ruleset_lines(fname: str, raw_lines: list[str]) -> tuple[list[str],
     return out, rule_count, patched_ip, cleaned_noise
 
 
+def _count_active_rules(path: Path) -> int:
+    return sum(
+        1
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines()
+        if line.strip() and not line.strip().startswith("#") and not line.strip().startswith(";")
+    )
+
+
+def _recover_upstream_url_from_mirror(path: Path) -> str | None:
+    if not path.is_file():
+        return None
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines()[:5]:
+        m = re.match(r"^#\s*Mirrored\s*&\s*sanitized\s+from\s+(https://\S+)", line.strip())
+        if m:
+            return m.group(1)
+    return None
+
+
 def mirror_rulesets(lazy_text: str, lazy_group_text: str) -> tuple[dict[str, str], dict[str, dict]]:
-    """Download, sanitize, and mirror all upstream RULE-SET files locally under rules/."""
+    """Download, sanitize, and mirror all upstream RULE-SET files locally under rules/ (503-resilient)."""
     RULES_DIR.mkdir(parents=True, exist_ok=True)
     url_to_local: dict[str, str] = {}
     stats: dict[str, dict] = {}
-
-    ordered_urls: list[str] = []
-    for text in (lazy_text, lazy_group_text):
-        for raw in text.splitlines():
-            m = RULESET_RE.match(raw.strip())
-            if m:
-                u = m.group(1)
-                if u not in ordered_urls:
-                    ordered_urls.append(u)
-
-    if len(ordered_urls) < 10:
-        raise RuntimeError(f"Too few upstream RULE-SET entries parsed: {len(ordered_urls)}")
 
     reserved = {
         "AppleOverseas.list",
@@ -507,8 +548,36 @@ def mirror_rulesets(lazy_text: str, lazy_group_text: str) -> tuple[dict[str, str
         "SupplementDirect.list",
         "SupplementProxy.list",
     }
+
+    ordered_entries: list[tuple[str, str]] = []  # (config_url, upstream_fetch_url)
+    seen_fetch_urls: set[str] = set()
+    self_rules_prefix = f"{REPO_RAW_BASE}/rules/"
+
+    for text in (lazy_text, lazy_group_text):
+        for raw in text.splitlines():
+            m = RULESET_RE.match(raw.strip())
+            if not m:
+                continue
+            cfg_url = m.group(1)
+            fetch_url = cfg_url
+            if cfg_url.startswith(self_rules_prefix):
+                local_name = cfg_url[len(self_rules_prefix):]
+                if local_name in reserved:
+                    continue
+                recovered = _recover_upstream_url_from_mirror(RULES_DIR / local_name)
+                if not recovered:
+                    continue
+                fetch_url = recovered
+            if fetch_url not in seen_fetch_urls:
+                seen_fetch_urls.add(fetch_url)
+                ordered_entries.append((cfg_url, fetch_url))
+
+    if len(ordered_entries) < 10:
+        raise RuntimeError(f"Too few upstream RULE-SET entries parsed: {len(ordered_entries)}")
+
     used_names: set[str] = set(reserved)
-    for url in ordered_urls:
+    fallback_reused = 0
+    for cfg_url, url in ordered_entries:
         fname = url.rsplit("/", 1)[-1]
         if not fname.endswith(".list"):
             fname = f"{fname}.list"
@@ -518,27 +587,48 @@ def mirror_rulesets(lazy_text: str, lazy_group_text: str) -> tuple[dict[str, str
             fname = f"{stem}_{h}.list"
         used_names.add(fname)
 
-        content = fetch_text(url)
-        raw_lines = content.replace("\r\n", "\n").replace("\r", "\n").splitlines()
-        cleaned, rule_count, patched_ip, cleaned_noise = sanitize_ruleset_lines(fname, raw_lines)
-
-        if rule_count < 2:
-            raise RuntimeError(f"Mirrored ruleset {fname} from {url} has too few rules ({rule_count})")
-
-        header = [
-            f"# Mirrored & sanitized from {url}",
-            f"# Auto-synced daily: rules={rule_count}, ip_normalized={patched_ip}, noise_stripped={cleaned_noise}",
-        ]
-        (RULES_DIR / fname).write_text("\n".join(header + cleaned) + "\n", encoding="utf-8")
+        target_path = RULES_DIR / fname
         local_url = f"{REPO_RAW_BASE}/rules/{fname}"
-        url_to_local[url] = local_url
-        stats[fname] = {
-            "upstream": url,
-            "rules": rule_count,
-            "patched_no_resolve": patched_ip,
-            "noise_stripped": cleaned_noise,
-        }
+        try:
+            content = fetch_text(url)
+            raw_lines = content.replace("\r\n", "\n").replace("\r", "\n").splitlines()
+            cleaned, rule_count, patched_ip, cleaned_noise = sanitize_ruleset_lines(fname, raw_lines)
+            if rule_count < 2:
+                raise RuntimeError(f"Mirrored ruleset {fname} from {url} has too few rules ({rule_count})")
 
+            header = [
+                f"# Mirrored & sanitized from {url}",
+                f"# Auto-synced daily: rules={rule_count}, ip_normalized={patched_ip}, noise_stripped={cleaned_noise}",
+            ]
+            target_path.write_text("\n".join(header + cleaned) + "\n", encoding="utf-8")
+            url_to_local[url] = local_url
+            url_to_local[cfg_url] = local_url
+            stats[fname] = {
+                "upstream": url,
+                "rules": rule_count,
+                "patched_no_resolve": patched_ip,
+                "noise_stripped": cleaned_noise,
+            }
+        except Exception as exc:
+            if target_path.is_file():
+                existing_count = _count_active_rules(target_path)
+                if existing_count >= 2:
+                    fallback_reused += 1
+                    print(f"[WARN] Upstream {fname} failed ({exc}); keeping verified local mirror ({existing_count} rules).")
+                    url_to_local[url] = local_url
+                    url_to_local[cfg_url] = local_url
+                    stats[fname] = {
+                        "upstream": url,
+                        "rules": existing_count,
+                        "patched_no_resolve": 0,
+                        "noise_stripped": 0,
+                        "reused_local_mirror": True,
+                    }
+                    continue
+            raise
+
+    if fallback_reused:
+        print(f"[WARN] Total rulesets served from verified local mirror due to upstream errors: {fallback_reused}")
     return url_to_local, stats
 
 
@@ -678,15 +768,28 @@ def build_microsoft_cn() -> int:
 
 
 def build_supplements(v2fly_dir: Path, mirrored_files: list[Path]) -> tuple[int, int]:
-    """Build SupplementDirect.list and SupplementProxy.list with proxy-veto & domestic CDN guard."""
+    """Build SupplementDirect.list and SupplementProxy.list with proxy-veto, CDN guard & 503 fallback."""
     exact_cov, suffix_cov = collect_covered_domains(mirrored_files)
 
-    acl_cn = parse_clash_domain_list(fetch_text(ACL4SSR_CHINA_DOMAIN))
-    acl_proxy = parse_clash_domain_list(fetch_text(ACL4SSR_PROXY_LITE))
-    acl_gfw = parse_clash_domain_list(fetch_text(ACL4SSR_GFW))
-    gfw_domains = parse_gfwlist(fetch_text(GFWLIST_URL))
+    def _safe_fetch_parse(url: str, parser, label: str) -> set[str]:
+        try:
+            return parser(fetch_text(url))
+        except Exception as exc:
+            print(f"[WARN] Supplement source {label} unavailable ({exc}); degrading gracefully.")
+            return set()
+
+    acl_cn = _safe_fetch_parse(ACL4SSR_CHINA_DOMAIN, parse_clash_domain_list, "ACL4SSR-ChinaDomain")
+    acl_proxy = _safe_fetch_parse(ACL4SSR_PROXY_LITE, parse_clash_domain_list, "ACL4SSR-ProxyLite")
+    acl_gfw = _safe_fetch_parse(ACL4SSR_GFW, parse_clash_domain_list, "ACL4SSR-ProxyGFWlist")
+    gfw_domains = _safe_fetch_parse(GFWLIST_URL, parse_gfwlist, "GFWList")
 
     proxy_candidates = acl_proxy | acl_gfw | gfw_domains
+    supp_dir_path = RULES_DIR / "SupplementDirect.list"
+    supp_prx_path = RULES_DIR / "SupplementProxy.list"
+
+    if not proxy_candidates and supp_dir_path.is_file() and supp_prx_path.is_file():
+        print("[WARN] All remote supplement proxy sources unreachable; keeping existing Supplement*.list.")
+        return _count_active_rules(supp_dir_path), _count_active_rules(supp_prx_path)
 
     direct_candidates = set(acl_cn)
     if v2fly_dir.is_dir():
@@ -1163,9 +1266,19 @@ def generate_qrcodes(files: list[str]) -> None:
 
 def main() -> None:
     TMP_DIR.mkdir(parents=True, exist_ok=True)
-    print("Fetching upstream Shadowrocket configs...")
-    lazy_text = fetch_text(UPSTREAM_LAZY)
-    lazy_group_text = fetch_text(UPSTREAM_LAZY_GROUP)
+    print("Fetching upstream Shadowrocket configs (with anti-poison & cache fallback)...")
+    lazy_text = fetch_upstream_config(
+        UPSTREAM_LAZY,
+        "lazy.conf",
+        ROOT / "lazy-dns.conf",
+        require_groups=False,
+    )
+    lazy_group_text = fetch_upstream_config(
+        UPSTREAM_LAZY_GROUP,
+        "lazy_group.conf",
+        ROOT / "lazy-dns-group.conf",
+        require_groups=True,
+    )
 
     print("Mirroring & sanitizing all upstream RULE-SET files...")
     url_to_local, mirror_stats = mirror_rulesets(lazy_text, lazy_group_text)

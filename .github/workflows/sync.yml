@@ -51,6 +51,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add lazy-dns.conf lazy-dns-ad.conf lazy-dns-group.conf lazy-dns-group-ad.conf rules/ qrcodes/ manifest.json
+          if [ -d upstream ]; then git add upstream/; fi
           if ! git diff --cached --quiet; then
             git commit -m "chore: daily sync shadowrocket rules ($(date -u +%Y-%m-%d)) [skip ci]"
             git push origin main
