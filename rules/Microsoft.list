@@ -1,5 +1,5 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Microsoft/Microsoft.list
-# Auto-synced daily: rules=766, ip_normalized=0, noise_stripped=3
+# Auto-synced daily: rules=765, ip_normalized=0, noise_stripped=4
 DOMAIN,aurora-customization-usw2.lithium.com
 DOMAIN,github-api.arkoselabs.com
 DOMAIN,github-cloud.s3.amazonaws.com
@@ -224,7 +224,6 @@ DOMAIN-SUFFIX,dwh5.com
 DOMAIN-SUFFIX,dynamics.cn
 DOMAIN-SUFFIX,dynamics.com
 DOMAIN-SUFFIX,e-msedge.net
-DOMAIN-SUFFIX,edgesuite.net
 DOMAIN-SUFFIX,efproject.net
 DOMAIN-SUFFIX,elderscrolls.com
 DOMAIN-SUFFIX,engkoo.com

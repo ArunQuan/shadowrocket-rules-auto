@@ -1,20 +1,26 @@
 # shadowrocket-rules-auto
 
-自托管的 **iOS Shadowrocket（小火箭）** 全自动 DNS 防泄露分流规则仓库，综合权威上游规则、严密 DNS 防泄露与苹果国内外双账号优化，**全部规则表镜像自托管在本仓库内**（彻底不怕第三方个人仓库删库）。
+自托管的 **iOS Shadowrocket（小火箭）** 全自动极简分流规则仓库，主打 **「极简、低延迟、高准确率、全自动维护」**。全部规则表均由 GitHub Actions 每日拉取、清洗、去重、合并并自托管在本仓库内，彻底摆脱第三方上游删库或限流风险。
 
-## 核心特性（v4 极限低延迟 + 国内外精准纯广告）
+## 核心特性（v4.2 Lite 极简五表 + 国内外精准纯广告）
 
-- **精准分层分流（对标 Sukka / Aethersailor 黄金顺序）**：
-  - `Lan` 局域网域名与私有 IP 置顶直连；`SteamCN` 与 `MicrosoftCN`（微软更新/Office CDN）独立强制直连，不烧 VPS 流量；
-  - 国内生态（抖音/小红书/微信/B站/淘宝/京东/百度/`China.list` + 短视频图片 CDN 守护集）直连，未知域名经远程 DoH 解析后按 `GEOIP,CN,DIRECT` 二次判断，国外及不确定流量走 `FINAL,PROXY,force-remote-dns`。
+- **极简主力架构（39 表合并精简为 5 表，0 策略组、0 后台测速）**：
+  - 主力无策略组版（`lazy-dns-ad.conf`）将所有上游规则在云端清洗、去重并按出口合并为 **5 个精简表（`rules/lite/`）**，减少 **87%** 客户端规则拉取请求，取消 24 个冗余策略组与 6 个地区后台 `url-test` 测速，日常只需在首页选定一个节点即可全自动分流：
+    1. `rules/lite/DirectPriority.list`（`DIRECT`）：局域网、私有/CGNAT IP、`SteamCN`、微软国内更新/Office CDN；
+    2. `rules/lite/Reject.list`（`REJECT`）：约 **640 条** 国内外精准纯广告（基础版 `lazy-dns.conf` 不含此表）；
+    3. `rules/lite/ProxyPriority.list`（`PROXY`）：苹果全系、AI、TikTok、流媒体、GitHub、`google.cn` 等优先代理；
+    4. `rules/lite/China.list`（`DIRECT`）：国内网站、App、图片/短视频 CDN 守护集及国内补集；
+    5. `rules/lite/Global.list`（`PROXY`）：其余海外域名补集，未知域名经远程 DoH 后按 `GEOIP,CN,DIRECT` 二次判定，最终兜底 `FINAL,PROXY,force-remote-dns`。
+  - 如需按地区为 AI / Netflix / TikTok / 苹果服务分别指定不同国家 VPS，继续完整保留 **含策略组备用版（`lazy-dns-group*.conf`）**。
 - **极限低延迟防 DNS 泄露**：
-  - 国内直连与节点域名优先使用纯 IP 阿里/腾讯高速解析（`223.5.5.5,119.29.29.29,https://223.5.5.5/dns-query`），省去手机蜂窝下 DoH 冷启动握手延迟；
-  - 未知与海外域名 `dns-server` / `fallback-dns-server` 均走代理隧道纯 IP 加密 DoH（`1.1.1.1` / `8.8.8.8` `#proxy`），彻底杜绝超时回退国内造成的 DNS 泄露与污染；
-  - `block-quic = all-proxy` 保留国内 HTTP/3 加速、阻断海外 QUIC 防止代理断流；地区 `url-test` 设为 `tolerance=50` 杜绝切线抖动。
+  - 国内直连与节点域名优先使用纯 IP 阿里/腾讯高速解析（`223.5.5.5,119.29.29.29,https://223.5.5.5/dns-query`），省去蜂窝网络下 DoH 握手延迟；
+  - 未知与海外域名 `dns-server` / `fallback-dns-server` 均走代理隧道纯 IP DoH（`1.1.1.1` / `8.8.8.8` `#proxy`），彻底杜绝回退国内导致的 DNS 泄露；
+  - `block-quic = all-proxy` 保留国内 HTTP/3 加速、限制海外 QUIC 避免弱 UDP 节点断流；清洗了 AWS / CloudFront / Cloudflare Challenge / OneTrust / DigiCert / Akamai `edgesuite.net` 等共享 CDN 误匹配。
 - **国内外精准纯广告拦截（仅拦确定纯广告、零下单/图片误杀、零 OOM）**：
-  - 采用 **AWAvenue 秋风 `Only.Ads`（仅纯广告，剔除隐私追踪/统计埋点）+ 核心纯海外广告网络**，经电商下单（淘宝/京东/拼多多/Shopify）、支付（支付宝/Stripe/PayPal）、验证码（Turnstile/reCAPTCHA）、短视频图片 CDN 与页面分析硬白名单清洗，生成约 **~650 条 / ~20 KB 外置 `rules/AdBlockStrict.list`**，主配置仅 **~23 KB**，免安装 MITM 证书。
-- **苹果全系服务走代理（含 App Store 下载 / iCloud / 系统更新 / Apple ID / TV+）**：
-  - `苹果海外` 与 `苹果服务` 两个策略组均默认走 **`PROXY`**（`AppleOverseas.list` 与 `Apple.list` 均置于 `China.list` 之前），所有苹果服务器请求统一走海外代理；若某天需要临时切换为国内直连下载，可在含策略组版中把 `苹果服务` 手动切回 `DIRECT`。
+  - 采用 **AWAvenue 秋风 `Only.Ads` + 核心纯海外广告网络**，经电商下单（淘宝/京东/拼多多/Shopify）、支付（支付宝/Stripe/PayPal）、验证码（Turnstile/reCAPTCHA）、短视频图片 CDN 与页面分析白名单过滤，并配本地验证缓存回退与防缩水门禁（`< 500` 条或缩水 `> 20%` 自动中止），免安装 MITM 证书。
+- **苹果全系服务默认走代理（含 App Store 下载 / iCloud / 系统更新 / Apple ID / 内购 / TV+ / `.com.cn`）**：
+  - 全部 4 套配置均将苹果全系服务器（包括国区 `apple.com.cn`、`icloud.com.cn` 与 App Store 下载 CDN）置于 `China.list` 之前并默认走 **`PROXY`**。
+  - **两项系统底层兼容性例外**：为避免 iOS 公共 Wi-Fi 认证弹窗失效与系统时钟失步，仅在 `[Host]`（及 `skip-proxy`）保留 `captive.apple.com = server:system` 与 `time.apple.com = server:system`。
 
 ---
 
@@ -22,31 +28,31 @@
 
 | 版本 | 适用场景 | 订阅链接 | 二维码 |
 | --- | --- | --- | :---: |
-| **含策略组 · 基础版（双苹果账号推荐）** | 可按应用（AI / 流媒体 / TikTok / **苹果服务**）分别指定节点 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group.conf` | ![group](qrcodes/lazy-dns-group.png) |
-| **含策略组 · 国内外精准去广告版（推荐主力）** | 含策略组 + 国内外精准纯广告拦截（零下单/图片误杀） | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group-ad.conf` | ![group-ad](qrcodes/lazy-dns-group-ad.png) |
-| **无策略组 · 基础版** | 最简洁，极限低延迟 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns.conf` | ![base](qrcodes/lazy-dns.png) |
-| **无策略组 · 国内外精准去广告版** | 无策略组 + 国内外精准纯广告拦截（零下单/图片误杀） | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-ad.conf` | ![ad](qrcodes/lazy-dns-ad.png) |
+| **极简无策略组 · 5 表精准去广告版（⭐ 推荐主力）** | 5 个合并表、0 策略组、0 后台测速、640 条纯广告拦截、苹果全代理 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-ad.conf` | ![ad](qrcodes/lazy-dns-ad.png) |
+| **极简无策略组 · 4 表基础版** | 4 个合并表、0 策略组、不去广告、最简低延迟 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns.conf` | ![base](qrcodes/lazy-dns.png) |
+| **含策略组备用 · 精准去广告版** | 需为 AI / 流媒体 / TikTok / 苹果分别指定不同国家节点时使用 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group-ad.conf` | ![group-ad](qrcodes/lazy-dns-group-ad.png) |
+| **含策略组备用 · 基础版** | 多区节点分流、不去广告 | `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group.conf` | ![group](qrcodes/lazy-dns-group.png) |
 
 ---
 
 ## 手机端小火箭保姆级教程（4 步搞定）
 
-> 推荐优先使用 **「含策略组 · 基础版」**，方便随时一键切换苹果国内外账号；如后续想体验去广告，再下载「去广告版」切换对比即可。
+> 日常主力直接用 **「极简无策略组 · 5 表精准去广告版（`lazy-dns-ad.conf`）」** 即可，选一个好节点后全程零维护；仅当你有多国 VPS 需要按应用分流时，再选「含策略组备用版」。
 
 ### 第 1 步：下载配置（二选一）
 
 **方式 A（扫码最省事）：**
-1. 电脑打开本页面，找到上方表格中你想要版本的二维码。
+1. 电脑打开本页面，找到上方表格中主力版（`lazy-dns-ad.conf`）的二维码。
 2. 手机打开小火箭 → 先点底部 **「配置」** → 再点 **左上角扫码图标**（⚠️ 别在「首页」扫码，首页扫码是导节点用的，必须先点进「配置」再扫）。
 3. 对准二维码扫描并下载。
 
 **方式 B（复制链接）：**
 1. 打开小火箭 → 点底部 **「配置」** → 点右上角 **`+`**。
-2. 粘贴上方任一订阅链接（例如含策略组基础版 `https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-group.conf`）→ 点 **「下载」**。
+2. 粘贴订阅链接（推荐主力：`https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/lazy-dns-ad.conf`）→ 点 **「下载」**。
 
 ### 第 2 步：启用这个配置
 
-在「配置」页面的 **「远程文件」** 栏里，点一下刚下载出来的配置文件（例如 `lazy-dns-group.conf`）→ 在弹出的菜单里选 **「使用配置」**。
+在「配置」页面的 **「远程文件」** 栏里，点一下刚下载出来的配置文件（例如 `lazy-dns-ad.conf`）→ 在弹出的菜单里选 **「使用配置」**。
 
 看到上方 **「本地文件」** 中该配置文件前面出现 **✓**，就说明启用成功了。
 
@@ -54,13 +60,12 @@
 
 点底部回到 **「首页」** → 找到 **「全局路由」** 点进去 → 选 **「配置」**（⚠️ 千万别选成「代理」或「直连」，不然分流规则不生效）。
 
-### 第 4 步：连接与苹果双账号切换技巧
+### 第 4 步：连接与苹果/去广告说明
 
-在首页选好你的节点，打开顶部总开关连接即可（首次使用按系统提示允许添加 VPN 配置）。
+在首页选好你的代理节点，打开顶部总开关连接即可（首次使用按系统提示允许添加 VPN 配置）。
 
-- **平时使用**：策略组里的 **`苹果服务`** 默认是 `DIRECT`（国区/美区下软件满速、不费节点流量，Apple TV+ / Apple News / Apple AI / 外区 Podcasts 已经自动走国外代理）。
-- **美区号绑卡/买 App 时**：在首页策略组列表里，把 **`苹果服务`** 点成 `PROXY` 或 `美国节点`，操作完再点回 `DIRECT` 即可。
-- **去广告版排查提示**：如果用去广告版时遇到个别国内 App（如银行、打车、外卖）打不开或加载转圈，切回「基础版」对比即可。
+- **苹果全系默认走代理**：App Store 下载、系统更新、iCloud、Apple ID 登录与内购均默认走代理节点（除 `captive.apple.com` 与 `time.apple.com` 两项系统底层联网对时例外）。如使用含策略组备用版，想临时走直连下大文件时，可在策略组中手动把 `苹果服务` 切为 `DIRECT`。
+- **去广告版排查提示**：本仓库仅拦截约 640 条纯广告域名（已白名单保护电商、支付、验证码与图片 CDN）；若偶遇个别 App 异常，切到 `lazy-dns.conf` 基础版对比即可。
 
 ---
 
@@ -74,14 +79,15 @@
 
 ---
 
-## 更新说明与上游数据源
+## 自动更新与容灾机制
 
-- 每日北京时间 **09:15** 通过 GitHub Actions 自动同步权威公开上游：
-  - `Johnshall/Shadowrocket-ADBlock-Rules-Forever`（基础骨架与策略组模板）
-  - `SynlenceLab/SynlenceRule`（全部细分规则表，全量镜像至 `rules/` 并清洗噪声、规范 IPv6/IP-CIDR、补齐 `,no-resolve`）
-  - `TG-Twilight/AWAvenue-Ads-Rule`（`Only.Ads` 纯广告专版）+ `SukkaW/Surge`（`ruleset.skk.moe`：`microsoft_cdn`）
-  - `v2fly/domain-list-community` + `ACL4SSR/ACL4SSR` + `gfwlist/gfwlist`（每日编译直连/代理补集 + 国内图片 CDN 守护集）
-- **本地更新方式**：内部 `rules/*.list` 规则表会由小火箭自动刷新；如需更新主 `.conf` 文件本身，进「配置 → 远程文件」点一下地址选「使用配置」即可。
+- 每日北京时间 **09:15** 通过 GitHub Actions 自动拉取上游、清洗共享 CDN、合并 5 表、执行全量 640 条广告与四套配置路由回归测试后发布：
+  - `Johnshall/Shadowrocket-ADBlock-Rules-Forever`（配置骨架与策略组模板）
+  - `SynlenceLab/SynlenceRule`（细分规则表镜像与清洗）
+  - `TG-Twilight/AWAvenue-Ads-Rule`（`Only.Ads` 纯广告专版，含本地缓存与防缩水门禁）+ `SukkaW/Surge`（`microsoft_cdn`）
+  - `v2fly/domain-list-community` + `ACL4SSR/ACL4SSR` + `gfwlist/gfwlist`
+- **容灾保护**：上游偶发 503/限流时自动回退最近一次验证通过的本地缓存；按真实 UTC 经过时长统计异常，连续故障超过 **168 小时（7 天）** 自动失败告警。
+- **本地更新方式**：`rules/lite/*.list` 会由小火箭每日自动刷新；当主 `.conf` 本身有版本升级（如本次升级到 v4.2 Lite 5 表）时，请进「配置 → 远程文件」重新下载并点「使用配置」。
 
 ## 自定义规则
 

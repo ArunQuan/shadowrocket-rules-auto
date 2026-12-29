@@ -1,5 +1,5 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Disney/Disney.list
-# Auto-synced daily: rules=234, ip_normalized=0, noise_stripped=2
+# Auto-synced daily: rules=233, ip_normalized=0, noise_stripped=3
 DOMAIN-SUFFIX,112263.com
 DOMAIN-SUFFIX,20thcenturystudios.com
 DOMAIN-SUFFIX,20thcenturystudios.com.au
@@ -135,7 +135,6 @@ DOMAIN-SUFFIX,espn.net
 DOMAIN-SUFFIX,espncdn.com
 DOMAIN-SUFFIX,espndotcom.tt.omtrdc.net
 DOMAIN-SUFFIX,espnqa.com
-DOMAIN-SUFFIX,execute-api.us-east-1.amazonaws.com
 DOMAIN-SUFFIX,findyourlimits.com
 DOMAIN-SUFFIX,freeform.com
 DOMAIN-SUFFIX,freehulu.com

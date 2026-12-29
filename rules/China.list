@@ -1,5 +1,5 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/China/China.list
-# Auto-synced daily: rules=108432, ip_normalized=4, noise_stripped=36
+# Auto-synced daily: rules=108431, ip_normalized=4, noise_stripped=37
 DOMAIN,api.blipsandchitz.me
 DOMAIN,end-api.shallow.ink
 DOMAIN,end.shallow.ink
@@ -62918,7 +62918,6 @@ DOMAIN-SUFFIX,microfotos.com
 DOMAIN-SUFFIX,micronetpay.com
 DOMAIN-SUFFIX,microrui.net
 DOMAIN-SUFFIX,microsate.com
-DOMAIN-SUFFIX,microsoftonline.com
 DOMAIN-SUFFIX,microsoftuwp.com
 DOMAIN-SUFFIX,microstarsoft.com
 DOMAIN-SUFFIX,microstern.com

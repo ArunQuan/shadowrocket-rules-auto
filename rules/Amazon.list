@@ -1,5 +1,5 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Amazon/Amazon.list
-# Auto-synced daily: rules=260, ip_normalized=0, noise_stripped=9
+# Auto-synced daily: rules=253, ip_normalized=0, noise_stripped=16
 DOMAIN-SUFFIX,a2z.com
 DOMAIN-SUFFIX,a2z.org.cn
 DOMAIN-SUFFIX,aboutamazon.cn
@@ -33,7 +33,6 @@ DOMAIN-SUFFIX,amazon-launchpad.com
 DOMAIN-SUFFIX,amazon.ae
 DOMAIN-SUFFIX,amazon.ca
 DOMAIN-SUFFIX,amazon.cl
-DOMAIN-SUFFIX,amazon.cn
 DOMAIN-SUFFIX,amazon.co.jp
 DOMAIN-SUFFIX,amazon.co.uk
 DOMAIN-SUFFIX,amazon.co.za
@@ -64,9 +63,7 @@ DOMAIN-SUFFIX,amazon.se
 DOMAIN-SUFFIX,amazon.sg
 DOMAIN-SUFFIX,amazonalexavoxcon.com
 DOMAIN-SUFFIX,amazonauthorinsights.com
-DOMAIN-SUFFIX,amazonaws-china.com
 DOMAIN-SUFFIX,amazonaws.biz
-DOMAIN-SUFFIX,amazonaws.cn
 DOMAIN-SUFFIX,amazonaws.co.uk
 DOMAIN-SUFFIX,amazonaws.info
 DOMAIN-SUFFIX,amazonaws.net
@@ -166,9 +163,7 @@ DOMAIN-SUFFIX,awstrust.com
 DOMAIN-SUFFIX,awswaf.com
 DOMAIN-SUFFIX,boxofficemojo.com
 DOMAIN-SUFFIX,cdkworkshop.com
-DOMAIN-SUFFIX,cloudfront-cn.net
 DOMAIN-SUFFIX,cloudfront-test.cn
-DOMAIN-SUFFIX,cloudfront.cn
 DOMAIN-SUFFIX,cloudfront.com
 DOMAIN-SUFFIX,containersonaws.com
 DOMAIN-SUFFIX,createspace.com
@@ -241,8 +236,6 @@ DOMAIN-SUFFIX,z.cn
 DOMAIN-SUFFIX,zappos
 DOMAIN-KEYWORD,avoddashs
 DOMAIN-WILDCARD,aboutamazon*
-DOMAIN-WILDCARD,amazon.*
-DOMAIN-WILDCARD,amazonaws.*
 DOMAIN-WILDCARD,kindle.*
 DOMAIN-WILDCARD,kindleoasis.*
 IP-CIDR,13.32.0.0/15,no-resolve

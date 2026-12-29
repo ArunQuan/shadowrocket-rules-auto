@@ -1,5 +1,5 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Apple/Apple.list
-# Auto-synced daily: rules=1594, ip_normalized=4, noise_stripped=23
+# Auto-synced daily: rules=1590, ip_normalized=4, noise_stripped=27
 DOMAIN,notary-submissions-prod.s3-accelerate.amazonaws.com
 DOMAIN,notary-submissions-prod.s3.us-west-2.amazonaws.com
 DOMAIN-SUFFIX,100beatscheap.com
@@ -823,7 +823,6 @@ DOMAIN-SUFFIX,coolmonster.net
 DOMAIN-SUFFIX,coreml.net
 DOMAIN-SUFFIX,cozydrdrebeats.com
 DOMAIN-SUFFIX,cqcorea.com
-DOMAIN-SUFFIX,crashlytics.com
 DOMAIN-SUFFIX,cuffiesaldi.com
 DOMAIN-SUFFIX,cups.org
 DOMAIN-SUFFIX,custom-iphonecase.com
@@ -854,13 +853,10 @@ DOMAIN-SUFFIX,desktopmovies.org
 DOMAIN-SUFFIX,detaliczny.com
 DOMAIN-SUFFIX,developer-advisor.com
 DOMAIN-SUFFIX,device-manager.us
-DOMAIN-SUFFIX,digicert.cn
-DOMAIN-SUFFIX,digicert.com
 DOMAIN-SUFFIX,digitalhub.com
 DOMAIN-SUFFIX,discountbeatsbydre-us.com
 DOMAIN-SUFFIX,discountbeatsstore.com
 DOMAIN-SUFFIX,discussionsapple.com
-DOMAIN-SUFFIX,dispatcher.is.autonavi.com
 DOMAIN-SUFFIX,dkbeatsbydre.com
 DOMAIN-SUFFIX,dl-iphone.com
 DOMAIN-SUFFIX,dot-mac.de

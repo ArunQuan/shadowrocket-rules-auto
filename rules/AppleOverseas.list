@@ -1,8 +1,10 @@
-# Apple 海外专属服务与账号/内购域名（不含常规 App Store 下载 CDN / 系统更新 / 国区 iCloud）
-# 用途：让国内外双 Apple ID 用户在常规 App Store 下载 CDN 满速直连的同时，
-# 自动将 Apple ID 账号认证、内购支付以及 Apple TV+/News/Intelligence/外区播客统一走代理（苹果海外组）。
+# Apple 账号认证 / 内购支付 / Apple TV+ / Apple News / Apple Intelligence / 外区播客优先域名
+# 当前全系策略：苹果全部服务器（含 App Store 下载、系统更新、iCloud、Apple ID、内购等）均默认走 PROXY。
+# 本文件在「极简无策略组版」中合并进 rules/lite/ProxyPriority.list 统一走 PROXY；
+# 在「含策略组备用版」中归属 `苹果海外` 组（与 `苹果服务` 组均默认 PROXY，仅保留按需独立选区的灵活性）。
+# 系统底层兼容性例外仅保留 [Host]/skip-proxy 中的 captive.apple.com（Wi-Fi 认证页）与 time.apple.com（系统对时）。
 
-# Apple ID 账号认证与购买/内购（双账号 B 方案：账号支付统一走代理，下载 CDN 保持直连）
+# Apple ID 账号认证与购买/内购
 DOMAIN-SUFFIX,appleid.apple.com
 DOMAIN,idmsa.apple.com
 DOMAIN,gsa.apple.com

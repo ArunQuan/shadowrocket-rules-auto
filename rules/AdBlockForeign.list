@@ -1,4 +1,4 @@
-# AdBlockStrict.list — Ultra-lean domestic + foreign pure-ad RULE-SET (v4)
+# AdBlockStrict.list — Ultra-lean domestic + foreign pure-ad RULE-SET (v4.2)
 # Sources: AWAvenue-Only.Ads(681) + verified pure foreign ad networks
 # Protected e-commerce/payment/CDN/analytics stripped: 12 | Kept pure ads: 640
 DOMAIN-SUFFIX,1rtb.com

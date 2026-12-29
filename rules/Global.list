@@ -1,6 +1,6 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Global/Global.list
 # Auto-synced daily: rules=29706, ip_normalized=4, noise_stripped=46
-# Deduplicated against earlier rulesets: removed 5247 redundant entries
+# Deduplicated against earlier rulesets: removed 5242 redundant entries
 DOMAIN-SUFFIX,000webhost.com
 DOMAIN-SUFFIX,01.org
 DOMAIN-SUFFIX,02weqj32.com
@@ -1555,6 +1555,7 @@ DOMAIN-SUFFIX,amatporn.com
 DOMAIN-SUFFIX,amatura.com
 DOMAIN-SUFFIX,amazingcuckold.com
 DOMAIN-SUFFIX,amazon.co
+DOMAIN-SUFFIX,amazonaws-china.com
 DOMAIN-SUFFIX,amazonaws.com
 DOMAIN-SUFFIX,amc.com
 DOMAIN-SUFFIX,amcn.com
@@ -4991,6 +4992,7 @@ DOMAIN-SUFFIX,convio.net
 DOMAIN-SUFFIX,coobay.com
 DOMAIN-SUFFIX,cooer.su
 DOMAIN-SUFFIX,cookiebot.com
+DOMAIN-SUFFIX,cookielaw.org
 DOMAIN-SUFFIX,cookiepro.com
 DOMAIN-SUFFIX,cookieyes.com
 DOMAIN-SUFFIX,cool-comics.com
@@ -5779,6 +5781,7 @@ DOMAIN-SUFFIX,difangwenge.org
 DOMAIN-SUFFIX,digicert-cn.com
 DOMAIN-SUFFIX,digicert-validation.com
 DOMAIN-SUFFIX,digicert.co.jp
+DOMAIN-SUFFIX,digicert.com
 DOMAIN-SUFFIX,digicert.eu
 DOMAIN-SUFFIX,digiland.tw
 DOMAIN-SUFFIX,digital-anime.com
@@ -6663,6 +6666,7 @@ DOMAIN-SUFFIX,edgecastcdn.net
 DOMAIN-SUFFIX,edgefonts.net
 DOMAIN-SUFFIX,edgekey.net
 DOMAIN-SUFFIX,edgemeplease.com
+DOMAIN-SUFFIX,edgesuite.net
 DOMAIN-SUFFIX,edicypages.com
 DOMAIN-SUFFIX,edigest.hk
 DOMAIN-SUFFIX,edisebay.com
@@ -15479,6 +15483,7 @@ DOMAIN-SUFFIX,onesiterip.com
 DOMAIN-SUFFIX,onesto.re
 DOMAIN-SUFFIX,onestore.co.kr
 DOMAIN-SUFFIX,oneteamconference.com
+DOMAIN-SUFFIX,onetrust.com
 DOMAIN-SUFFIX,onevps.com
 DOMAIN-SUFFIX,onexray.com
 DOMAIN-SUFFIX,onfinality.io
