@@ -32,13 +32,12 @@ MAX_CONF_BYTES = 160 * 1024
 MAX_FALLBACK_AGE_HOURS = 168.0
 SHRINK_THRESHOLD_PCT = 20.0
 
-LITE_FILES = [
-    "DirectPriority.list",
-    "Reject.list",
-    "SteamDownloadCN.list",
-    "ProxyPriority.list",
-    "Global.list",
-    "China.list",
+LITE_RULE_TABLES = [
+    ("DirectPriority", "DirectPriority.list", "RULE-SET"),
+    ("Reject", "Reject.domainset.list", "DOMAIN-SET"),
+    ("SteamDownloadCN", "SteamDownloadCN.domainset.list", "DOMAIN-SET"),
+    ("ProxyPriority", "ProxyPriority.list", "RULE-SET"),
+    ("China", "China.domainset.list", "DOMAIN-SET"),
 ]
 
 HARD_MINIMUMS = {
@@ -47,7 +46,6 @@ HARD_MINIMUMS = {
     "Reject": 500,
     "SteamDownloadCN": 10,
     "ProxyPriority": 100,
-    "Global": 20_000,
     "China": 50_000,
 }
 
@@ -69,7 +67,8 @@ PRIVATE_ALLOWED_SINGLE_LABELS = frozenset({
 IP_RULE_RE = re.compile(r"^(IP-CIDR|IP-CIDR6|IP6-CIDR|IP-ASN|GEOIP),", re.I)
 FORBIDDEN_NOISE_RE = re.compile(r"^(USER-AGENT|URL-REGEX|PROCESS-NAME|DOMAIN-KEYWORD|DOMAIN-WILDCARD),", re.I)
 IPV4_LITERAL_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
-RULESET_RE = re.compile(r"^RULE-SET,(https://[^,\s]+),([^,\s]+)(?:,.*)?$")
+DOMAIN_TOKEN_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
+EXTERNAL_SET_RE = re.compile(r"^(RULE-SET|DOMAIN-SET),(https://[^,\s]+),([^,\s]+)(?:,.*)?$")
 FORBIDDEN_POLICIES = {"DIRECT", "PROXY", "REJECT", "REJECT-DROP", "REJECT-TINYGIF", "REJECT-NO-DROP"}
 
 
@@ -111,6 +110,28 @@ def check_ruleset_file(path: Path) -> list[str]:
     return active
 
 
+def check_domainset_file(path: Path) -> list[str]:
+    """Validate Shadowrocket native DOMAIN-SET file (`.domain.com` suffix or `domain.com` exact; zero prefixes/commas/IPs)."""
+    if not path.is_file():
+        raise AssertionError(f"Missing DOMAIN-SET file: {path}")
+    active: list[str] = []
+    for idx, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        s = raw.strip()
+        if not s or s.startswith(("#", ";")):
+            continue
+        if "," in s or " " in s or "\t" in s:
+            raise AssertionError(f"Invalid DOMAIN-SET syntax (commas/spaces forbidden) in {path.name}:{idx}: {s}")
+        dom = s[1:] if s.startswith(".") else s
+        if not dom.isascii() or dom != dom.lower():
+            raise AssertionError(f"Non-ASCII or uppercase domain in DOMAIN-SET {path.name}:{idx}: {s}")
+        if IPV4_LITERAL_RE.match(dom) or not DOMAIN_TOKEN_RE.match(dom):
+            raise AssertionError(f"Invalid FQDN or bare TLD/IP in DOMAIN-SET {path.name}:{idx}: {s}")
+        active.append(s)
+    if len(active) < 2:
+        raise AssertionError(f"DOMAIN-SET {path} has too few active entries: {len(active)}")
+    return active
+
+
 def _load_custom_overrides() -> list[tuple[str, str, str]]:
     """Parse active DOMAIN / DOMAIN-SUFFIX overrides from custom-rules.txt in file order."""
     path = ROOT / "custom-rules.txt"
@@ -144,27 +165,33 @@ def _apply_custom_override(host: str, default_pol: str, overrides: list[tuple[st
 
 def check_lite_rulesets(policy: dict) -> list[str]:
     lite_dir = ROOT / "rules" / "lite"
+    # Ensure no stale legacy files remain in rules/lite/
+    expected_fnames = {fname for _, fname, _ in LITE_RULE_TABLES}
+    actual_fnames = {p.name for p in lite_dir.glob("*.list")}
+    if actual_fnames != expected_fnames:
+        raise AssertionError(f"Unexpected files in rules/lite/: actual={sorted(actual_fnames)} expected={sorted(expected_fnames)}")
+
     custom_ov = _load_custom_overrides()
     counts: dict[str, int] = {}
     ad_domains: list[str] = []
-    for fname in LITE_FILES:
-        active = check_ruleset_file(lite_dir / fname)
-        counts[fname[:-5]] = len(active)
-        if fname == "Reject.list":
+    for key, fname, kind in LITE_RULE_TABLES:
+        active = check_domainset_file(lite_dir / fname) if kind == "DOMAIN-SET" else check_ruleset_file(lite_dir / fname)
+        counts[key] = len(active)
+        if key == "Reject":
             if len(active) < HARD_MINIMUMS["adblock_rules"] or len(active) > 3000:
-                raise AssertionError(f"Reject.list count out of range: {len(active)}")
+                raise AssertionError(f"{fname} count out of range: {len(active)}")
             ad_set: set[str] = set()
             for idx, s in enumerate(active, 1):
-                dom = s.split(",")[1].strip().lower().strip(".")
+                dom = s[1:] if s.startswith(".") else s
                 ad_domains.append(dom)
                 ad_set.add(dom)
                 if dom in {d.lower() for d in policy["adblock"]["protected_exact"]}:
-                    raise AssertionError(f"Reject.list:{idx} leaked protected domain: {s}")
+                    raise AssertionError(f"{fname}:{idx} leaked protected domain: {s}")
             for req in ("doubleclick.net", "doubleclick.cn", "googleadsserving.cn", "iad.apple.com", "ad.iot.360.cn"):
                 if _apply_custom_override(req, "REJECT", custom_ov) != "REJECT":
                     continue
                 if req not in ad_set:
-                    raise AssertionError(f"Reject.list missing required pure-ad domain: {req}")
+                    raise AssertionError(f"{fname} missing required pure-ad domain: {req}")
 
     # DirectPriority must contain ONLY local LAN, private IPs & CN public DNS (zero Apple/Microsoft/Steam!)
     dp_text = (lite_dir / "DirectPriority.list").read_text(encoding="utf-8").lower()
@@ -172,52 +199,55 @@ def check_lite_rulesets(policy: dict) -> list[str]:
         if bad_dp in dp_text:
             raise AssertionError(f"DirectPriority.list contains forbidden non-LAN entry: {bad_dp}")
 
-    # SteamDownloadCN must match policy.json exact 12 DOMAIN hosts
-    sdl_active = [l.strip() for l in (lite_dir / "SteamDownloadCN.list").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
-    expected_sdl = [f"DOMAIN,{x['host'].lower()}" for x in policy["steam_cn_download_hosts"]]
+    # SteamDownloadCN.domainset.list must match policy.json exact 12 hostnames
+    sdl_active = [l.strip() for l in (lite_dir / "SteamDownloadCN.domainset.list").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
+    expected_sdl = [x["host"].lower() for x in policy["steam_cn_download_hosts"]]
     if sdl_active != expected_sdl:
-        raise AssertionError(f"SteamDownloadCN.list mismatch:\n  expected={expected_sdl}\n  actual={sdl_active}")
+        raise AssertionError(f"SteamDownloadCN.domainset.list mismatch:\n  expected={expected_sdl}\n  actual={sdl_active}")
 
-    # Strict bidirectional mathematical zero-overlap between China.list and ProxyPriority.list U Global.list
+    # Strict bidirectional mathematical zero-overlap between China.domainset.list and ProxyPriority.list U canonical OVERSEAS-STRICT
     cn_suffix: set[str] = set()
     cn_exact: set[str] = set()
-    for ln in (lite_dir / "China.list").read_text(encoding="utf-8").splitlines():
+    for ln in (lite_dir / "China.domainset.list").read_text(encoding="utf-8").splitlines():
+        s = ln.strip()
+        if not s or s.startswith(("#", ";")):
+            continue
+        if s.startswith("."):
+            cn_suffix.add(s[1:])
+        else:
+            cn_exact.add(s)
+
+    ov_suffix: set[str] = set()
+    ov_exact: set[str] = set()
+    for ln in (lite_dir / "ProxyPriority.list").read_text(encoding="utf-8").splitlines():
         s = ln.strip()
         if not s or s.startswith(("#", ";")):
             continue
         rt, val = s.split(",", 1)[0].upper(), s.split(",", 1)[1].strip().lower()
         if rt == "DOMAIN-SUFFIX":
-            cn_suffix.add(val)
+            ov_suffix.add(val)
         elif rt == "DOMAIN":
-            cn_exact.add(val)
+            ov_exact.add(val)
+    if CANONICAL_CACHE_PATH.is_file():
+        with gzip.open(CANONICAL_CACHE_PATH, "rt", encoding="utf-8") as gz:
+            cats = json.load(gz)["categories"]
+        ov_suffix |= set(cats["overseas-strict"]["suffix"])
+        ov_exact |= set(cats["overseas-strict"]["exact"])
 
-    ov_suffix: set[str] = set()
-    ov_exact: set[str] = set()
-    for ov_file in ("ProxyPriority.list", "Global.list"):
-        for ln in (lite_dir / ov_file).read_text(encoding="utf-8").splitlines():
-            s = ln.strip()
-            if not s or s.startswith(("#", ";")):
-                continue
-            rt, val = s.split(",", 1)[0].upper(), s.split(",", 1)[1].strip().lower()
-            if rt == "DOMAIN-SUFFIX":
-                ov_suffix.add(val)
-            elif rt == "DOMAIN":
-                ov_exact.add(val)
-
-    # Check 1: No overseas domain is matched by any China.list suffix or exact rule
+    # Check 1: No overseas domain is matched by any China.domainset.list suffix or exact rule
     for d in ov_exact | ov_suffix:
         parts = d.split(".")
         if d in cn_exact or any(".".join(parts[i:]) in cn_suffix for i in range(len(parts))):
-            raise AssertionError(f"DNS/Route overlap: overseas domain {d} is matched by China.list!")
-    # Check 2: No China.list domain is matched by any overseas suffix or exact rule
+            raise AssertionError(f"DNS/Route overlap: overseas domain {d} is matched by China.domainset.list!")
+    # Check 2: No China.domainset.list domain is matched by any overseas suffix or exact rule
     for d in cn_exact | cn_suffix:
         parts = d.split(".")
         if d in ov_exact or any(".".join(parts[i:]) in ov_suffix for i in range(len(parts))):
-            raise AssertionError(f"Shadowed domestic rule: China.list domain {d} is covered by ProxyPriority/Global!")
+            raise AssertionError(f"Shadowed domestic rule: China.domainset.list domain {d} is covered by ProxyPriority/OVERSEAS-STRICT!")
 
     print(
-        f"[PASS] rules/lite/ (6 Policy v1.1 canonical tables verified: 0 keywords/wildcards, 0 non-ASCII IDN, "
-        f"0 bare .cn, 0 bidirectional China/Overseas overlap): {counts}"
+        f"[PASS] rules/lite/ (5 slim Policy v{policy['policy_version']} DOMAIN-SET/RULE-SET tables verified: 0 Global.list bloat, "
+        f"0 keywords/wildcards, 0 non-ASCII IDN, 0 bare .cn, 0 bidirectional China/Overseas overlap): {counts}"
     )
     return ad_domains
 
@@ -240,7 +270,7 @@ def check_unified_config() -> None:
         "fallback-dns-server = https://8.8.8.8/dns-query#proxy,https://1.1.1.1/dns-query#proxy",
         "dns-fallback-system = false",
         "dns-direct-system = false",
-        "private-ip-answer = false",
+        "private-ip-answer = true",
         "allow-dns-svcb = false",
         "hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53",
         "block-quic = all-proxy",
@@ -258,7 +288,7 @@ def check_unified_config() -> None:
 
     in_host = False
     in_rule = False
-    ruleset_order: list[tuple[str, str]] = []
+    ruleset_order: list[tuple[str, str, str]] = []
     geoip_no_resolve = 0
     for idx, raw in enumerate(text.splitlines(), 1):
         s = raw.strip()
@@ -286,12 +316,12 @@ def check_unified_config() -> None:
                     raise AssertionError(f"{UNIFIED_CONFIG}:{idx} unexpected non-LAN domain in skip-proxy: {item}")
         if not in_rule:
             continue
-        m = RULESET_RE.match(s)
+        m = EXTERNAL_SET_RE.match(s)
         if m:
-            url, pol = m.group(1), m.group(2)
+            kind, url, pol = m.group(1), m.group(2), m.group(3)
             if not url.startswith(REPO_RAW_PREFIX):
-                raise AssertionError(f"{UNIFIED_CONFIG}:{idx} external RULE-SET: {url}")
-            ruleset_order.append((url[len(REPO_RAW_PREFIX):], pol))
+                raise AssertionError(f"{UNIFIED_CONFIG}:{idx} external {kind}: {url}")
+            ruleset_order.append((kind, url[len(REPO_RAW_PREFIX):], pol))
             continue
         if IP_RULE_RE.match(s):
             if not has_no_resolve(s):
@@ -300,19 +330,18 @@ def check_unified_config() -> None:
                 geoip_no_resolve += 1
 
     expected_order = [
-        ("rules/lite/DirectPriority.list", "DIRECT"),
-        ("rules/lite/Reject.list", "REJECT"),
-        ("rules/lite/SteamDownloadCN.list", "DIRECT"),
-        ("rules/lite/ProxyPriority.list", "PROXY"),
-        ("rules/lite/Global.list", "PROXY"),
-        ("rules/lite/China.list", "DIRECT"),
+        ("RULE-SET", "rules/lite/DirectPriority.list", "DIRECT"),
+        ("DOMAIN-SET", "rules/lite/Reject.domainset.list", "REJECT"),
+        ("DOMAIN-SET", "rules/lite/SteamDownloadCN.domainset.list", "DIRECT"),
+        ("RULE-SET", "rules/lite/ProxyPriority.list", "PROXY"),
+        ("DOMAIN-SET", "rules/lite/China.domainset.list", "DIRECT"),
     ]
     if ruleset_order != expected_order:
-        raise AssertionError(f"{UNIFIED_CONFIG} RULE-SET order mismatch:\n  expected={expected_order}\n  actual={ruleset_order}")
+        raise AssertionError(f"{UNIFIED_CONFIG} RULE-SET/DOMAIN-SET order mismatch:\n  expected={expected_order}\n  actual={ruleset_order}")
     if geoip_no_resolve != 1:
         raise AssertionError(f"{UNIFIED_CONFIG} expected 1 GEOIP,CN,DIRECT,no-resolve, got {geoip_no_resolve}")
 
-    print(f"[PASS] {UNIFIED_CONFIG}: {size_bytes / 1024:.1f}KB, rulesets=6 (Policy v1.1), GEOIP no-resolve=1, 0 Apple bypass, 0 groups")
+    print(f"[PASS] {UNIFIED_CONFIG}: {size_bytes / 1024:.1f}KB, 5 slim tables (3 DOMAIN-SET + 2 RULE-SET, Policy v1.4), GEOIP no-resolve=1, private-ip-answer=true, 0 Apple bypass, 0 groups")
 
 
 class ConfigRouter:
@@ -346,6 +375,17 @@ class ConfigRouter:
                     lp = [x.strip() for x in ls.split(",")]
                     lnr = any(x.lower() == "no-resolve" for x in lp[2:])
                     self.compiled.append((lp[0].upper(), lp[1].lower(), pol, rel, lnr))
+            elif rtype == "DOMAIN-SET":
+                url, pol = parts[1], parts[2]
+                rel = url[len(REPO_RAW_PREFIX):]
+                for ln in (ROOT / rel).read_text(encoding="utf-8").splitlines():
+                    ls = ln.strip()
+                    if not ls or ls.startswith(("#", ";")):
+                        continue
+                    if ls.startswith("."):
+                        self.compiled.append(("DOMAIN-SUFFIX", ls[1:].lower(), pol, rel, False))
+                    else:
+                        self.compiled.append(("DOMAIN", ls.lower(), pol, rel, False))
             elif rtype == "FINAL":
                 self.compiled.append(("FINAL", "*", parts[1], fname, False))
             elif rtype == "GEOIP":
@@ -431,17 +471,26 @@ def check_full_canonical_parity(router: ConfigRouter) -> None:
     # Build ad-block & direct-priority & steam-dl sets to know which domains are legitimately overridden by earlier Layers 2-4
     def _load_dom_sets(rel: str) -> tuple[set[str], set[str]]:
         ex, sf = set(), set()
+        is_ds = rel.endswith(".domainset.list")
         for ln in (ROOT / rel).read_text(encoding="utf-8").splitlines():
             s = ln.strip()
-            if s.startswith("DOMAIN,"):
-                ex.add(s.split(",", 1)[1].strip().lower())
-            elif s.startswith("DOMAIN-SUFFIX,"):
-                sf.add(s.split(",", 1)[1].strip().lower())
+            if not s or s.startswith(("#", ";")):
+                continue
+            if is_ds:
+                if s.startswith("."):
+                    sf.add(s[1:].lower())
+                else:
+                    ex.add(s.lower())
+            else:
+                if s.startswith("DOMAIN,"):
+                    ex.add(s.split(",", 1)[1].strip().lower())
+                elif s.startswith("DOMAIN-SUFFIX,"):
+                    sf.add(s.split(",", 1)[1].strip().lower())
         return ex, sf
 
     dp_ex, dp_sf = _load_dom_sets("rules/lite/DirectPriority.list")
-    ad_ex, ad_sf = _load_dom_sets("rules/lite/Reject.list")
-    sdl_ex, _ = _load_dom_sets("rules/lite/SteamDownloadCN.list")
+    ad_ex, ad_sf = _load_dom_sets("rules/lite/Reject.domainset.list")
+    sdl_ex, _ = _load_dom_sets("rules/lite/SteamDownloadCN.domainset.list")
 
     def _hit(d: str, ex: set[str], sf: set[str]) -> bool:
         if d in ex:
@@ -574,14 +623,14 @@ def check_adblock_custom_override_stripping(policy: dict) -> None:
                 elif parts[0].upper() == "DOMAIN-SUFFIX":
                     allow_sf.add(parts[1].lower())
         if allow_ex or allow_sf:
-            for ln in (ROOT / "rules" / "lite" / "Reject.list").read_text(encoding="utf-8").splitlines():
+            for ln in (ROOT / "rules" / "lite" / "Reject.domainset.list").read_text(encoding="utf-8").splitlines():
                 s = ln.strip()
                 if not s or s.startswith(("#", ";")):
                     continue
-                dom = s.split(",", 1)[1].strip().lower()
+                dom = s[1:].lower() if s.startswith(".") else s.lower()
                 parts = dom.split(".")
                 if dom in allow_ex or any(".".join(parts[i:]) in allow_sf for i in range(len(parts))):
-                    raise AssertionError(f"Reject.list entry {s} is shadowed by custom-rules.txt allow override!")
+                    raise AssertionError(f"Reject.domainset.list entry {s} is shadowed by custom-rules.txt allow override!")
 
     print("[PASS] AdBlock custom-rules.txt allow-override stripping regression passed")
 
@@ -595,14 +644,14 @@ def main() -> None:
     router = ConfigRouter(UNIFIED_CONFIG)
     policy_map = {"direct": "DIRECT", "proxy": "PROXY", "block": "REJECT"}
 
-    # 1. Shared Policy v1.3 expectations tested under BOTH US and CN simulated GeoIP (respecting custom-rules.txt)
+    # 1. Shared Policy v1.4 expectations tested under BOTH US and CN simulated GeoIP (respecting custom-rules.txt)
     custom_ov = _load_custom_overrides()
     exp_doc = json.loads((ROOT / "scripts" / "core_expectations.json").read_text(encoding="utf-8"))
     for geo in ("US", "CN"):
         cases = [(c["host"], geo, _apply_custom_override(c["host"], policy_map[c["expected"]], custom_ov)) for c in exp_doc["cases"]]
-        router.assert_cases(cases, f"shared Policy v1.3 expectations (geo={geo}, {len(cases)})")
+        router.assert_cases(cases, f"shared Policy v1.4 expectations (geo={geo}, {len(cases)})")
 
-    # 2. Native raw IPs & Policy v1.1 boundary anchors
+    # 2. Native raw IPs & Policy v1.4 boundary anchors
     extra_cases: list[tuple[str, str | None, str]] = [
         ("fc00::1", None, "DIRECT"),
         ("223.5.5.5", "CN", "DIRECT"),
@@ -623,17 +672,17 @@ def main() -> None:
         ("probe.invalid", "CN", "DIRECT"),
         ("probe.test", "CN", "DIRECT"),
     ]
-    router.assert_cases(extra_cases, f"native IP & Policy v1.1 boundary anchors ({len(extra_cases)})")
+    router.assert_cases(extra_cases, f"native IP & Policy v1.4 boundary anchors ({len(extra_cases)})")
 
     # 3. Full 100% pure-ad regression
     router.assert_cases([(d, "CN", "REJECT") for d in ad_domains], f"FULL pure-ad regression ({len(ad_domains)})")
 
-    # 4. Full 100% canonical cross-platform parity check (~137,000+ domains!)
+    # 4. Full 100% canonical cross-platform parity check (~138,000+ domains!)
     check_full_canonical_parity(router)
 
     check_upstream_health()
     check_shrinkage()
-    print("[ALL PASS] v5.3 Unified (Policy v1.3, single canonical source, 100% full-set parity, domestic proxy-dns-server bootstrap, custom-rules adblock stripping, 0 skip-proxy public bypass, 0 DNS overlap, 100% ad & 168h guard) passed.")
+    print("[ALL PASS] v5.4 Unified (Policy v1.4, single canonical source, DOMAIN-SET slim, 0 redundant Global.list, 100% full-set parity, domestic proxy-dns-server bootstrap, custom-rules adblock stripping, 0 skip-proxy public bypass, 0 DNS overlap, 100% ad & 168h guard) passed.")
 
 
 if __name__ == "__main__":

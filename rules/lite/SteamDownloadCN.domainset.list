@@ -1,0 +1,14 @@
+# rules/lite/SteamDownloadCN.domainset.list — Policy v1.4 Layer 4 (DOMAIN-SET DIRECT: Verified China Mainland Steam downloads ONLY)
+# Total rules: 12
+alibaba.cdn.steampipe.steamcontent.com
+steampipe.steamcontent.tnkjmec.com
+dl.steam.clngaa.com
+dl.steam.ksyna.com
+st.dl.bscstorage.net
+st.dl.eccdnx.com
+st.dl.pinyuncloud.com
+xz.pphimalayanrt.com
+lv.queniujq.cn
+cdn-ali.content.steamchina.com
+cdn-qc.content.steamchina.com
+cdn-ws.content.steamchina.com

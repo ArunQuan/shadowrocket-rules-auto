@@ -1,4 +1,4 @@
-# rules/lite/ProxyPriority.list — Policy v1.1 Layers 5+6a (PROXY: 4 Fixed + Apple + Microsoft + Google + Steam + Core Overseas + Explicit Overseas IPs)
+# rules/lite/ProxyPriority.list — Policy v1.4 Layers 5+6a (RULE-SET PROXY: 4 Fixed + Apple + Microsoft + Google + Steam + Core Overseas + Explicit Overseas IPs)
 # Total rules: 314
 DOMAIN-SUFFIX,1drv.ms
 DOMAIN-SUFFIX,aaplimg.com

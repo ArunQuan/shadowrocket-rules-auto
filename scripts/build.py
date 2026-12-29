@@ -74,21 +74,55 @@ PRIVATE_IP_RULESET_LINES = [
     "IP-CIDR6,fe80::/10,no-resolve",
 ]
 
-CN_DNS_DOMAINS = [
-    "dns.alidns.com",
+CN_DNS_DOMAIN_SUFFIXES = [
+    "alidns.com",
     "doh.pub",
     "dot.pub",
+    "onedns.net",
+]
+
+CN_DNS_DOMAIN_EXACT = [
     "doh.360.cn",
     "dot.360.cn",
+    "sdns.360.cn",
 ]
 
 CN_DNS_IP_RULESET_LINES = [
     "IP-CIDR,223.5.5.5/32,no-resolve",
     "IP-CIDR,223.6.6.6/32,no-resolve",
+    "IP-CIDR6,2400:3200::1/128,no-resolve",
+    "IP-CIDR6,2400:3200:baba::1/128,no-resolve",
     "IP-CIDR,119.29.29.29/32,no-resolve",
+    "IP-CIDR,1.12.12.12/32,no-resolve",
+    "IP-CIDR,120.53.53.53/32,no-resolve",
+    "IP-CIDR6,2402:4e00::/128,no-resolve",
+    "IP-CIDR6,2402:4e00:1::/128,no-resolve",
+    "IP-CIDR,180.76.76.76/32,no-resolve",
+    "IP-CIDR6,2400:da00::6666/128,no-resolve",
     "IP-CIDR,114.114.114.114/32,no-resolve",
     "IP-CIDR,114.114.115.115/32,no-resolve",
-    "IP-CIDR,180.76.76.76/32,no-resolve",
+    "IP-CIDR,114.114.114.119/32,no-resolve",
+    "IP-CIDR,114.114.115.119/32,no-resolve",
+    "IP-CIDR,114.114.114.110/32,no-resolve",
+    "IP-CIDR,114.114.115.110/32,no-resolve",
+    "IP-CIDR,180.184.1.1/32,no-resolve",
+    "IP-CIDR,180.184.2.2/32,no-resolve",
+    "IP-CIDR,101.226.4.6/32,no-resolve",
+    "IP-CIDR,218.30.118.6/32,no-resolve",
+    "IP-CIDR,123.125.81.6/32,no-resolve",
+    "IP-CIDR,140.207.198.6/32,no-resolve",
+    "IP-CIDR,1.2.4.8/32,no-resolve",
+    "IP-CIDR,210.2.4.8/32,no-resolve",
+    "IP-CIDR,52.80.66.66/32,no-resolve",
+    "IP-CIDR,117.50.22.22/32,no-resolve",
+    "IP-CIDR6,2400:7fc0:849e:200::4/128,no-resolve",
+    "IP-CIDR6,2404:c2c0:85d8:901::4/128,no-resolve",
+    "IP-CIDR,117.50.10.10/32,no-resolve",
+    "IP-CIDR,52.80.52.52/32,no-resolve",
+    "IP-CIDR6,2400:7fc0:849e:200::8/128,no-resolve",
+    "IP-CIDR6,2404:c2c0:85d8:901::8/128,no-resolve",
+    "IP-CIDR,117.50.60.30/32,no-resolve",
+    "IP-CIDR,52.80.60.30/32,no-resolve",
 ]
 
 # Explicit non-shared overseas IP blocks (matches Windows Auto-v5.1)
@@ -524,7 +558,8 @@ def compile_strict_adblock(
         policy,
         custom_rules=custom_rules,
     )
-    compiled = [f"DOMAIN-SUFFIX,{d}" for d in collapsed_suffix] + [f"DOMAIN,{d}" for d in clean_exact]
+    # Shadowrocket native DOMAIN-SET format: `.domain` matches domain + subdomains; `domain` matches exact host only
+    compiled = [f".{d}" for d in collapsed_suffix] + list(clean_exact)
 
     if len(compiled) < ADBLOCK_HARD_MIN:
         raise RuntimeError(f"AdBlock count {len(compiled)} fell below hard minimum {ADBLOCK_HARD_MIN}!")
@@ -607,21 +642,29 @@ def load_custom_rules(cn_strict_suffixes: set[str] | None = None) -> list[str]:
 
 
 def build_lite_rulesets(policy: dict, canonical: dict, ad_rules: list[str]) -> dict[str, int]:
-    """Emit 6 canonical Policy v1.1 Lite rulesets 100% converged with Windows Auto-v5.1."""
+    """Emit 5 slim canonical Policy v1.4 tables (DOMAIN-SET for pure-domain tables, zero redundant Global.list)."""
     LITE_RULES_DIR.mkdir(parents=True, exist_ok=True)
+    # Remove superseded v5.3 RULE-SET files (including 100% redundant 27k-line Global.list)
+    for legacy_name in ("Global.list", "Reject.list", "SteamDownloadCN.list", "China.list"):
+        legacy_path = LITE_RULES_DIR / legacy_name
+        if legacy_path.is_file():
+            legacy_path.unlink()
+
     cats = canonical["categories"]
     counts: dict[str, int] = {}
 
-    # Layer 2: DirectPriority.list — EXACT geosite:private + private/CGNAT IPs + CN public DNS
-    priv_suffix = sorted(set(cats["private"]["suffix"]) | {
-        norm_host(h[2:]) for h in policy["lan_local_hosts"] if h.startswith("*.")
-    })
+    # Layer 2: DirectPriority.list (RULE-SET) — EXACT geosite:private + private/CGNAT IPs + CN public DNS (synced with Windows)
+    priv_suffix = sorted(
+        set(cats["private"]["suffix"])
+        | {norm_host(h[2:]) for h in policy["lan_local_hosts"] if h.startswith("*.")}
+        | {norm_host(d) for d in CN_DNS_DOMAIN_SUFFIXES}
+    )
     priv_suffix_set = set(priv_suffix)
     priv_exact = sorted(
         d for d in (
             set(cats["private"]["exact"])
             | {norm_host(h) for h in policy["lan_local_hosts"] if not h.startswith("*.")}
-            | {norm_host(d) for d in CN_DNS_DOMAINS}
+            | {norm_host(d) for d in CN_DNS_DOMAIN_EXACT}
         )
         if not is_covered(d, set(), priv_suffix_set)
     )
@@ -634,36 +677,35 @@ def build_lite_rulesets(policy: dict, canonical: dict, ad_rules: list[str]) -> d
     write_lf(
         LITE_RULES_DIR / "DirectPriority.list",
         "\n".join([
-            "# rules/lite/DirectPriority.list — Policy v1.1 Layer 2 (DIRECT: Exact geosite:private + private/CGNAT IPs + CN public DNS)",
+            f"# rules/lite/DirectPriority.list — Policy v{policy['policy_version']} Layer 2 (RULE-SET DIRECT: Exact geosite:private + private/CGNAT IPs + CN public DNS)",
             f"# Total rules: {len(dp_lines)}",
         ] + dp_lines) + "\n",
     )
     counts["DirectPriority"] = len(dp_lines)
 
-    # Layer 3: Reject.list — 611 pure ads (exact match with Windows)
+    # Layer 3: Reject.domainset.list (DOMAIN-SET) — strict domestic + foreign pure ads (exact match with Windows)
     write_lf(
-        LITE_RULES_DIR / "Reject.list",
+        LITE_RULES_DIR / "Reject.domainset.list",
         "\n".join([
-            "# rules/lite/Reject.list — Policy v1.1 Layer 3 (REJECT: Strict domestic + foreign pure ads)",
+            f"# rules/lite/Reject.domainset.list — Policy v{policy['policy_version']} Layer 3 (DOMAIN-SET REJECT: Strict domestic + foreign pure ads)",
             f"# Total rules: {len(ad_rules)}",
         ] + ad_rules) + "\n",
     )
     counts["Reject"] = len(ad_rules)
 
-    # Layer 4: SteamDownloadCN.list — 12 verified exact China Mainland Steam game content download hosts ONLY
+    # Layer 4: SteamDownloadCN.domainset.list (DOMAIN-SET) — 12 verified exact China Mainland Steam game content download hosts ONLY
     steam_dl_hosts = [norm_host(x["host"]) for x in policy["steam_cn_download_hosts"]]
     steam_dl_set = set(steam_dl_hosts)
-    steam_dl_lines = [f"DOMAIN,{h}" for h in steam_dl_hosts]
     write_lf(
-        LITE_RULES_DIR / "SteamDownloadCN.list",
+        LITE_RULES_DIR / "SteamDownloadCN.domainset.list",
         "\n".join([
-            "# rules/lite/SteamDownloadCN.list — Policy v1.1 Layer 4 (DIRECT: Verified China Mainland Steam game content downloads ONLY)",
-            f"# Total rules: {len(steam_dl_lines)}",
-        ] + steam_dl_lines) + "\n",
+            f"# rules/lite/SteamDownloadCN.domainset.list — Policy v{policy['policy_version']} Layer 4 (DOMAIN-SET DIRECT: Verified China Mainland Steam downloads ONLY)",
+            f"# Total rules: {len(steam_dl_hosts)}",
+        ] + steam_dl_hosts) + "\n",
     )
-    counts["SteamDownloadCN"] = len(steam_dl_lines)
+    counts["SteamDownloadCN"] = len(steam_dl_hosts)
 
-    # Layer 5 + 6a: ProxyPriority.list — 4 Fixed + Apple ALL + Microsoft ALL + Google ALL + Steam Proxy + Core Overseas + Explicit Overseas IPs
+    # Layer 5 + 6a: ProxyPriority.list (RULE-SET) — 4 Fixed + Apple ALL + Microsoft ALL + Google ALL + Steam Proxy + Core Overseas + Explicit Overseas IPs
     pp_suffix_raw: set[str] = set()
     pp_exact_raw: set[str] = set()
     for h in policy["four_fixed_overseas"]:
@@ -693,7 +735,6 @@ def build_lite_rulesets(policy: dict, canonical: dict, ad_rules: list[str]) -> d
         d for d in pp_exact_raw
         if is_valid_fqdn(d) and d not in steam_dl_set and not is_covered(d, set(), pp_suffix_set)
     )
-    pp_exact_set = set(pp_exact)
     pp_lines = (
         [f"DOMAIN-SUFFIX,{d}" for d in pp_suffix]
         + [f"DOMAIN,{d}" for d in pp_exact]
@@ -702,43 +743,21 @@ def build_lite_rulesets(policy: dict, canonical: dict, ad_rules: list[str]) -> d
     write_lf(
         LITE_RULES_DIR / "ProxyPriority.list",
         "\n".join([
-            "# rules/lite/ProxyPriority.list — Policy v1.1 Layers 5+6a (PROXY: 4 Fixed + Apple + Microsoft + Google + Steam + Core Overseas + Explicit Overseas IPs)",
+            f"# rules/lite/ProxyPriority.list — Policy v{policy['policy_version']} Layers 5+6a (RULE-SET PROXY: 4 Fixed + Apple + Microsoft + Google + Steam + Core Overseas + Explicit Overseas IPs)",
             f"# Total rules: {len(pp_lines)}",
         ] + pp_lines) + "\n",
     )
     counts["ProxyPriority"] = len(pp_lines)
 
-    # Layer 6b: Global.list — EXACT OVERSEAS-STRICT complement from canonical geosite.dat (ahead of China.list)
-    ov_suffix_all = {d for d in cats["overseas-strict"]["suffix"] if is_valid_fqdn(d) and d not in steam_dl_set}
-    ov_exact_all = {d for d in cats["overseas-strict"]["exact"] if is_valid_fqdn(d) and d not in steam_dl_set}
-
-    gl_suffix = collapse_subdomains({
-        d for d in ov_suffix_all
-        if not is_covered(d, set(), pp_suffix_set)
-    })
-    all_ov_suffix_set = pp_suffix_set | set(gl_suffix)
-    gl_exact = sorted(
-        d for d in ov_exact_all
-        if d not in pp_exact_set and not is_covered(d, set(), all_ov_suffix_set)
-    )
-    gl_lines = [f"DOMAIN-SUFFIX,{d}" for d in gl_suffix] + [f"DOMAIN,{d}" for d in gl_exact]
-    write_lf(
-        LITE_RULES_DIR / "Global.list",
-        "\n".join([
-            f"# rules/lite/Global.list — Policy v1.1 Layer 6b (PROXY: Canonical OVERSEAS-STRICT from {canonical['source']})",
-            f"# Total rules: {len(gl_lines)}",
-        ] + gl_lines) + "\n",
-    )
-    counts["Global"] = len(gl_lines)
-
-    # Layer 7: China.list — EXACT CN-STRICT from canonical geosite.dat (100% identical to Windows, 0 bare .cn, 0 overlap)
+    # Layer 6: China.domainset.list (DOMAIN-SET) — EXACT CN-STRICT from canonical geosite.dat (0 bare .cn, 0 overseas overlap;
+    # all OVERSEAS-STRICT domains naturally hit FINAL,PROXY,force-remote-dns without loading a redundant 27k-line Global.list!)
     cn_suffix = [d for d in cats["cn-strict"]["suffix"] if is_valid_fqdn(d)]
     cn_exact = [d for d in cats["cn-strict"]["exact"] if is_valid_fqdn(d)]
-    cn_lines = [f"DOMAIN-SUFFIX,{d}" for d in cn_suffix] + [f"DOMAIN,{d}" for d in cn_exact]
+    cn_lines = [f".{d}" for d in cn_suffix] + cn_exact
     write_lf(
-        LITE_RULES_DIR / "China.list",
+        LITE_RULES_DIR / "China.domainset.list",
         "\n".join([
-            f"# rules/lite/China.list — Policy v1.1 Layer 7 (DIRECT: Canonical CN-STRICT from {canonical['source']}; 0 bare .cn, 0 overseas overlap)",
+            f"# rules/lite/China.domainset.list — Policy v{policy['policy_version']} Layer 6 (DOMAIN-SET DIRECT: Canonical CN-STRICT from {canonical['source']}; 0 bare .cn, 0 overseas overlap)",
             f"# Total rules: {len(cn_lines)}",
         ] + cn_lines) + "\n",
     )
@@ -747,10 +766,8 @@ def build_lite_rulesets(policy: dict, canonical: dict, ad_rules: list[str]) -> d
 
 
 def build_unified_config(custom_rules: list[str], policy: dict) -> str:
-    """Emit clean self-contained Shadowrocket Policy v1.2 config (zero public business wildcards in skip-proxy)."""
+    """Emit clean self-contained Shadowrocket Policy v1.4 slim DOMAIN-SET config."""
     lan_hosts = list(policy["lan_local_hosts"])
-    # STRICT Policy v1.2: skip-proxy contains ONLY private/CGNAT IP CIDRs and explicit local LAN/router names
-    # (NO public business wildcards like *.ccb.com / *.abchina.com.cn / *.psbc.com that would bypass [Rule]!).
     skip_proxy = [
         "192.168.0.0/16",
         "10.0.0.0/8",
@@ -764,11 +781,11 @@ def build_unified_config(custom_rules: list[str], policy: dict) -> str:
 
     lines = [
         "# ============================================================",
-        f"# shadowrocket-rules-auto (v5.3 Unified · Policy v{policy['policy_version']}) — 严格海外优先·双端同源·跨国混合拆分·Steam国内下载例外",
+        f"# shadowrocket-rules-auto (v5.4 Unified · Policy v{policy['policy_version']}) — 严格海外优先·双端同源·DOMAIN-SET低内存·Steam国内下载例外",
         "# Generated automatically by GitHub Actions from ArunQuan/v2ray-rules-auto canonical geosite.dat",
-        "# Priority: Custom -> Local LAN (geosite:private) -> Pure Ads (611) -> Steam CN Downloads (12 exact hosts) ->",
-        "#           4 Fixed + Apple/MS/Google/Steam/Overseas -> Global (OVERSEAS-STRICT) -> China (CN-STRICT) ->",
-        "#           Native CN IP (GEOIP,CN,no-resolve) -> Unknown Domains & Final (PROXY,force-remote-dns)",
+        "# Priority: Custom -> Local LAN (RULE-SET) -> Pure Ads (DOMAIN-SET) -> Steam CN Downloads (DOMAIN-SET) ->",
+        "#           4 Fixed + Apple/MS/Google/Steam/Overseas (RULE-SET) -> China CN-STRICT (DOMAIN-SET) ->",
+        "#           Native CN IP (GEOIP,CN,no-resolve) -> Overseas & Unknown Domains Final (PROXY,force-remote-dns)",
         "# DNS: Ali/Tencent for confirmed CN-STRICT, Steam CN downloads & proxy-node bootstrap ONLY; #proxy DoH for overseas & unknown (0 fallback)",
         "# Apple/Microsoft/Google: ALL via PROXY (0 Apple bypass in [Host]/skip-proxy/DirectPriority)",
         "# ============================================================",
@@ -782,7 +799,7 @@ def build_unified_config(custom_rules: list[str], policy: dict) -> str:
         "dns-fallback-system = false",
         "dns-direct-system = false",
         "dns-direct-fallback-proxy = true",
-        "private-ip-answer = false",
+        "private-ip-answer = true",
         "allow-dns-svcb = false",
         "hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53",
         "block-quic = all-proxy",
@@ -803,19 +820,17 @@ def build_unified_config(custom_rules: list[str], policy: dict) -> str:
         lines.append("# --- 1. Exact Custom Overrides (custom-rules.txt) ---")
         lines.extend(custom_rules)
     lines.extend([
-        "# --- 2. Local Devices (Exact geosite:private) & Private/CGNAT IPs ONLY ---",
+        "# --- 2. Local Devices (Exact geosite:private), Private/CGNAT IPs & CN Public DNS ---",
         f"RULE-SET,{REPO_RAW_BASE}/rules/lite/DirectPriority.list,DIRECT",
-        "# --- 3. Strict Domestic & Foreign Pure-Ad Block ---",
-        f"RULE-SET,{REPO_RAW_BASE}/rules/lite/Reject.list,REJECT",
+        "# --- 3. Strict Domestic & Foreign Pure-Ad Block (DOMAIN-SET for low iOS memory) ---",
+        f"DOMAIN-SET,{REPO_RAW_BASE}/rules/lite/Reject.domainset.list,REJECT",
         "# --- 4. Sole Overseas Download Exception: Verified Steam China Mainland Game Content Downloads ---",
-        f"RULE-SET,{REPO_RAW_BASE}/rules/lite/SteamDownloadCN.list,DIRECT",
-        "# --- 5 & 6a. Four Fixed Sites, Apple ALL, Microsoft ALL, Google ALL, Steam Proxy & Core Overseas ---",
+        f"DOMAIN-SET,{REPO_RAW_BASE}/rules/lite/SteamDownloadCN.domainset.list,DIRECT",
+        "# --- 5. Four Fixed Sites, Apple ALL, Microsoft ALL, Google ALL, Steam Proxy, Core Overseas & Explicit Overseas IPs ---",
         f"RULE-SET,{REPO_RAW_BASE}/rules/lite/ProxyPriority.list,PROXY",
-        "# --- 6b. Canonical OVERSEAS-STRICT Complement (Ahead of Domestic Allowlist) ---",
-        f"RULE-SET,{REPO_RAW_BASE}/rules/lite/Global.list,PROXY",
-        "# --- 7. Canonical CN-STRICT Domestic Allowlist (100% Identical to Windows, 0 Bare .cn, 0 Overseas Overlap) ---",
-        f"RULE-SET,{REPO_RAW_BASE}/rules/lite/China.list,DIRECT",
-        "# --- 8 & 9. Native Raw CN IP Independent Check (no-resolve skips unknown domains!) & Proxy Final ---",
+        "# --- 6. Canonical CN-STRICT Domestic Allowlist (DOMAIN-SET; 0 Bare .cn, 0 Overseas Overlap) ---",
+        f"DOMAIN-SET,{REPO_RAW_BASE}/rules/lite/China.domainset.list,DIRECT",
+        "# --- 7 & 8. Native Raw CN IP Independent Check (no-resolve skips domains!) & Overseas/Unknown Final ---",
         "GEOIP,CN,DIRECT,no-resolve",
         "FINAL,PROXY,force-remote-dns",
         "",
@@ -859,7 +874,7 @@ def _calc_age_hours(first_fail_iso: str | None, now_dt: datetime) -> float:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build single-source Policy v1.3 Shadowrocket v5.3 Unified config")
+    parser = argparse.ArgumentParser(description="Build single-source Policy v1.4 Shadowrocket v5.4 Unified config")
     parser.add_argument("--geosite-dat", type=Path, default=None, help="Use local canonical geosite.dat instead of downloading")
     args = parser.parse_args()
 
@@ -887,7 +902,7 @@ def main() -> None:
     ad_rules, ad_fallback = compile_strict_adblock(policy, prev_ad_count, custom_rules=custom_rules)
 
     lite_counts = build_lite_rulesets(policy, canonical, ad_rules)
-    print(f"[OK] Built 6 canonical Policy v{policy['policy_version']} Lite rulesets in rules/lite/: {lite_counts}")
+    print(f"[OK] Built 5 slim canonical Policy v{policy['policy_version']} Lite rulesets in rules/lite/: {lite_counts}")
 
     conf_text = build_unified_config(custom_rules, policy)
     write_lf(ROOT / "lazy-dns-ad.conf", conf_text)
@@ -899,11 +914,10 @@ def main() -> None:
     for rel in [
         "lazy-dns-ad.conf",
         "rules/lite/DirectPriority.list",
-        "rules/lite/Reject.list",
-        "rules/lite/SteamDownloadCN.list",
+        "rules/lite/Reject.domainset.list",
+        "rules/lite/SteamDownloadCN.domainset.list",
         "rules/lite/ProxyPriority.list",
-        "rules/lite/Global.list",
-        "rules/lite/China.list",
+        "rules/lite/China.domainset.list",
     ]:
         norm_bytes = (ROOT / rel).read_text(encoding="utf-8").replace("\r\n", "\n").encode("utf-8")
         fp_hasher.update(rel.encode("utf-8") + b"\0" + norm_bytes + b"\0")
@@ -933,7 +947,7 @@ def main() -> None:
     all_healthy = (not canonical_fallback) and (not ad_fallback)
     unchanged_and_clean = (
         all_healthy
-        and prev_data.get("schema_version") == 10
+        and prev_data.get("schema_version") == 11
         and prev_data.get("content_fingerprint") == content_fp
         and prev_data.get("canonical_first_failure_at") is None
         and prev_data.get("adblock_first_failure_at") is None
@@ -943,8 +957,8 @@ def main() -> None:
         print("[OK] All upstreams healthy & LF fingerprint unchanged; keeping manifest.json untouched (0 no-op commits).")
     else:
         manifest = {
-            "schema_version": 10,
-            "version": "v5.3 Unified",
+            "schema_version": 11,
+            "version": "v5.4 Unified",
             "policy_version": policy["policy_version"],
             "policy_sha256": policy_sha,
             "canonical_source": canonical["source"],
@@ -963,7 +977,7 @@ def main() -> None:
         }
         write_lf(prev_manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
-    print(f"[DONE] Build v5.3 Unified (Policy v{policy['policy_version']}, single canonical source) completed successfully.")
+    print(f"[DONE] Build v5.4 Unified (Policy v{policy['policy_version']}, single canonical source, DOMAIN-SET slim) completed successfully.")
 
 
 if __name__ == "__main__":
