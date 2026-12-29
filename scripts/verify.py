@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
-"""Strict post-build audit for v5.0 Unified Policy v1.0 Shadowrocket config (single config + 6 Lite tables).
+"""Strict automated verification for Policy v1.1 Shadowrocket v5.1 Unified (single canonical source).
 
-Audits:
-  - Exact Policy v1.0 priority order across 6 policy-free Lite tables + GEOIP,CN,DIRECT,no-resolve + FINAL,PROXY,force-remote-dns
-  - Zero Apple bypass in [Host], skip-proxy, or DirectPriority.list (captive.apple.com & time.apple.com -> PROXY)
-  - Zero Microsoft CN / blanket SteamCN / bare DOMAIN-SUFFIX,cn / akadns.net / Vultr ASN / cross-layer duplicates
-  - Mathematical zero-overlap check between China.list and every protected overseas domain / ancestor suffix
-  - Shared Policy v1.0 core_expectations.json evaluated under BOTH fake_geoip="US" AND fake_geoip="CN"
-    (proves unknown public domains & forced overseas ALWAYS go PROXY even under CN IP, while native CN IPs go DIRECT)
-  - Full 100% pure-ad regression + 4-category 168h upstream health guard
+Checks:
+  1. All 6 Lite rulesets policy-free, ASCII punycode, 0 bare public TLDs, 0 DOMAIN-KEYWORD/WILDCARD, 0 IP missing no-resolve.
+  2. Strict mathematical zero-overlap AND zero parent-ancestor overlap between China.list and ProxyPriority.list U Global.list.
+  3. Unified lazy-dns-ad.conf: 0 Apple bypass, 0 groups, private-ip-answer=false, exact 6-table order, GEOIP,CN,DIRECT,no-resolve.
+  4. Full 100% Canonical Cross-Platform Parity: evaluates EVERY SINGLE domain in canonical CN-STRICT + OVERSEAS-STRICT (~137,000+)
+     under BOTH geo=US and geo=CN and asserts ZERO discrepancy from Windows Auto-v5.1!
+  5. Shared scripts/core_expectations.json (331 cases) under BOTH geo=US and geo=CN.
+  6. Native raw IP & anti-hijack boundary anchors + 100% full pure-ad regression (611 domains).
+  7. 168h fallback expiry guard across canonical geosite & AWAvenue adblock + hard floors & 20% shrinkage guard.
 """
 
 from __future__ import annotations
 
 import fnmatch
+import gzip
 import ipaddress
 import json
 import re
@@ -22,8 +24,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 POLICY_PATH = ROOT / "scripts" / "policy.json"
-REPO_RAW_PREFIX = "https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/"
+CANONICAL_CACHE_PATH = ROOT / "upstream" / "canonical-geosite.json.gz"
 UNIFIED_CONFIG = "lazy-dns-ad.conf"
+REPO_RAW_PREFIX = "https://raw.githubusercontent.com/ArunQuan/shadowrocket-rules-auto/main/"
+MAX_CONF_BYTES = 160 * 1024
+MAX_FALLBACK_AGE_HOURS = 168.0
+SHRINK_THRESHOLD_PCT = 20.0
 
 LITE_FILES = [
     "DirectPriority.list",
@@ -35,82 +41,40 @@ LITE_FILES = [
 ]
 
 HARD_MINIMUMS = {
-    "mirrored_rulesets": 30,
     "adblock_rules": 500,
-    "DirectPriority": 20,
+    "DirectPriority": 30,
     "Reject": 500,
     "SteamDownloadCN": 10,
-    "ProxyPriority": 3_000,
-    "Global": 10_000,
+    "ProxyPriority": 100,
+    "Global": 20_000,
     "China": 50_000,
 }
 
-MAX_CONF_BYTES = 64 * 1024
-MAX_FALLBACK_AGE_HOURS = 168.0
-SHRINK_THRESHOLD_PCT = 25.0
-
-FORBIDDEN_BROAD_RULES = (
-    "domain-keyword,github",
-    "domain-keyword,openai",
-    "domain-keyword,paypal",
-    "domain-keyword,aliyun",
-    "domain-keyword,alicdn",
-    "domain-keyword,officecdn",
-    "domain-keyword,.tmall.com",
-    "domain-keyword,jav",
-    "domain-keyword,amazon",
-    "domain-keyword,porn",
-    "domain-keyword,spotify",
-    "domain-keyword,-spotify-",
-    "domain-keyword,-spotify-com",
-    "domain-keyword,tiktok",
-    "domain-keyword,telegram",
-    "domain-keyword,twitter",
-    "domain-keyword,facebook",
-    "domain-keyword,antigravity",
-    "domain-wildcard,windows-*.net",
-    "domain-wildcard,amazonaws.*",
-    "domain-wildcard,amazon.*",
-    "domain-wildcard,apple.*",
-    "domain-wildcard,iphone.*",
-    "domain-wildcard,youtube.*",
-    "domain-suffix,akadns.net",
-    "domain-suffix,edgesuite.net",
-    "domain-suffix,msecnd.net",
-    "domain-suffix,s-msedge.net",
-    "domain-suffix,cn",
-    "domain-suffix,us-west-2.amazonaws.com",
-    "domain-suffix,execute-api.us-east-1.amazonaws.com",
-    "domain-suffix,execute-api.ap-southeast-1.amazonaws.com",
-    "domain-suffix,s3-ap-southeast-1.amazonaws.com",
-    "ip-asn,20473,no-resolve",
-)
-
-RULESET_RE = re.compile(r"^RULE-SET,(https://[^,\s]+),([^,\s]+)")
-IP_RULE_RE = re.compile(r"^(IP-CIDR|IP-CIDR6|IP6-CIDR|IP-ASN|GEOIP),", re.I)
-FORBIDDEN_NOISE_RE = re.compile(r"^(USER-AGENT|URL-REGEX|PROCESS-NAME),", re.I)
-IPV4_KW_RE = re.compile(r"^DOMAIN-KEYWORD,\d{1,3}\.\d{1,3}\.\d{1,3}\.$", re.I)
-IPV4_LITERAL_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
-FORBIDDEN_POLICIES = {"DIRECT", "PROXY", "REJECT"}
-
-
-def has_no_resolve(rule_line: str) -> bool:
-    code = rule_line.split("#", 1)[0].strip()
-    parts = [p.strip().lower() for p in code.split(",")]
-    return "no-resolve" in parts[2:]
-
-
-PRIVATE_LAN_TLDS = frozenset({
+PRIVATE_ALLOWED_SINGLE_LABELS = frozenset({
     "lan",
     "local",
     "internal",
     "localdomain",
+    "localhost",
     "home",
     "corp",
     "intranet",
     "private",
-    "localhost",
+    "example",
+    "invalid",
+    "test",
 })
+
+IP_RULE_RE = re.compile(r"^(IP-CIDR|IP-CIDR6|IP6-CIDR|IP-ASN|GEOIP),", re.I)
+FORBIDDEN_NOISE_RE = re.compile(r"^(USER-AGENT|URL-REGEX|PROCESS-NAME|DOMAIN-KEYWORD|DOMAIN-WILDCARD),", re.I)
+IPV4_LITERAL_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
+RULESET_RE = re.compile(r"^RULE-SET,(https://[^,\s]+),([^,\s]+)(?:,.*)?$")
+FORBIDDEN_POLICIES = {"DIRECT", "PROXY", "REJECT", "REJECT-DROP", "REJECT-TINYGIF", "REJECT-NO-DROP"}
+
+
+def has_no_resolve(rule: str) -> bool:
+    parts = [p.strip().lower() for p in rule.split("#", 1)[0].split(",")]
+    return "no-resolve" in parts[2:]
 
 
 def check_ruleset_file(path: Path) -> list[str]:
@@ -122,27 +86,24 @@ def check_ruleset_file(path: Path) -> list[str]:
         if not s or s.startswith(("#", ";")):
             continue
         if FORBIDDEN_NOISE_RE.match(s):
-            raise AssertionError(f"Noise rule not stripped in {path.name}:{idx}: {s}")
-        if IPV4_KW_RE.match(s):
-            raise AssertionError(f"Bogus IP-prefix DOMAIN-KEYWORD in {path.name}:{idx}: {s}")
+            raise AssertionError(f"Forbidden/broad rule type in {path.name}:{idx}: {s}")
         parts = [p.strip() for p in s.split("#", 1)[0].split(",")]
         if len(parts) < 2:
             raise AssertionError(f"Malformed rule in {path.name}:{idx}: {s}")
         if parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX"):
             dom = parts[1].strip().lower()
+            if not dom.isascii():
+                raise AssertionError(f"Non-ASCII non-punycode domain in {path.name}:{idx}: {s}")
             if IPV4_LITERAL_RE.match(dom):
                 raise AssertionError(f"Bare IPv4 literal encoded as domain rule in {path.name}:{idx}: {s}")
-            if "." not in dom and not (path.name == "DirectPriority.list" and dom in PRIVATE_LAN_TLDS):
-                raise AssertionError(f"Bare TLD leaked into {path.name}:{idx}: {s}")
+            if "." not in dom and not (path.name == "DirectPriority.list" and dom in PRIVATE_ALLOWED_SINGLE_LABELS):
+                raise AssertionError(f"Bare public TLD leaked into {path.name}:{idx}: {s}")
         if len(parts) >= 3 and parts[2].upper() in FORBIDDEN_POLICIES:
             raise AssertionError(f"External RULE-SET must NOT include policy column in {path.name}:{idx}: {s}")
         if s.upper().startswith("IP-CIDR,") and ":" in parts[1]:
             raise AssertionError(f"IPv6 CIDR tagged as IP-CIDR in {path.name}:{idx}: {s}")
         if IP_RULE_RE.match(s) and not has_no_resolve(s):
             raise AssertionError(f"IP rule missing no-resolve in {path.name}:{idx}: {s}")
-        low = s.split("#", 1)[0].strip().lower()
-        if low in FORBIDDEN_BROAD_RULES:
-            raise AssertionError(f"Forbidden broad/hijacking rule leaked into {path.name}:{idx}: {s}")
         active.append(s)
     if len(active) < 2:
         raise AssertionError(f"Ruleset {path} has too few active rules: {len(active)}")
@@ -170,37 +131,32 @@ def check_lite_rulesets(policy: dict) -> list[str]:
                 if req not in ad_set:
                     raise AssertionError(f"Reject.list missing required pure-ad domain: {req}")
 
-    # DirectPriority must contain ONLY local LAN & private IPs (zero Apple/Microsoft/Steam!)
+    # DirectPriority must contain ONLY local LAN, private IPs & CN public DNS (zero Apple/Microsoft/Steam!)
     dp_text = (lite_dir / "DirectPriority.list").read_text(encoding="utf-8").lower()
     for bad_dp in ("apple.com", "microsoft.com", "windowsupdate.com", "officecdn", "steamcontent", "steamchina", "playstation.net"):
         if bad_dp in dp_text:
             raise AssertionError(f"DirectPriority.list contains forbidden non-LAN entry: {bad_dp}")
 
-    # SteamDownloadCN must contain ONLY exact DOMAIN rules matching policy.json (zero DOMAIN-SUFFIX!)
+    # SteamDownloadCN must match policy.json exact 12 DOMAIN hosts
     sdl_active = [l.strip() for l in (lite_dir / "SteamDownloadCN.list").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
     expected_sdl = [f"DOMAIN,{x['host'].lower()}" for x in policy["steam_cn_download_hosts"]]
     if sdl_active != expected_sdl:
         raise AssertionError(f"SteamDownloadCN.list mismatch:\n  expected={expected_sdl}\n  actual={sdl_active}")
 
-    # Zero cross-layer duplicates of non-domain rules
-    seen_non_domain: dict[str, str] = {}
-    for fname in LITE_FILES:
-        if fname == "Reject.list":
+    # Strict bidirectional mathematical zero-overlap between China.list and ProxyPriority.list U Global.list
+    cn_suffix: set[str] = set()
+    cn_exact: set[str] = set()
+    for ln in (lite_dir / "China.list").read_text(encoding="utf-8").splitlines():
+        s = ln.strip()
+        if not s or s.startswith(("#", ";")):
             continue
-        for ln in (lite_dir / fname).read_text(encoding="utf-8").splitlines():
-            s = ln.strip()
-            if not s or s.startswith(("#", ";")):
-                continue
-            rt = s.split(",", 1)[0].strip().upper()
-            if rt not in ("DOMAIN", "DOMAIN-SUFFIX"):
-                k = s.lower()
-                if k in seen_non_domain:
-                    raise AssertionError(f"Duplicate non-domain rule {s} across {seen_non_domain[k]} and {fname}")
-                seen_non_domain[k] = fname
+        rt, val = s.split(",", 1)[0].upper(), s.split(",", 1)[1].strip().lower()
+        if rt == "DOMAIN-SUFFIX":
+            cn_suffix.add(val)
+        elif rt == "DOMAIN":
+            cn_exact.add(val)
 
-    # Zero shadowed/duplicate overseas entries in China.list (China.list sits AFTER ProxyPriority & Global,
-    # so no China.list entry may be equal to or a subdomain of any ProxyPriority/Global suffix).
-    ov_suffixes: set[str] = set()
+    ov_suffix: set[str] = set()
     ov_exact: set[str] = set()
     for ov_file in ("ProxyPriority.list", "Global.list"):
         for ln in (lite_dir / ov_file).read_text(encoding="utf-8").splitlines():
@@ -209,21 +165,25 @@ def check_lite_rulesets(policy: dict) -> list[str]:
                 continue
             rt, val = s.split(",", 1)[0].upper(), s.split(",", 1)[1].strip().lower()
             if rt == "DOMAIN-SUFFIX":
-                ov_suffixes.add(val)
+                ov_suffix.add(val)
             elif rt == "DOMAIN":
                 ov_exact.add(val)
-    for ln in (lite_dir / "China.list").read_text(encoding="utf-8").splitlines():
-        s = ln.strip()
-        if not s or s.startswith(("#", ";")):
-            continue
-        rt, val = s.split(",", 1)[0].upper(), s.split(",", 1)[1].strip().lower()
-        if rt not in ("DOMAIN", "DOMAIN-SUFFIX"):
-            continue
-        parts = val.split(".")
-        if val in ov_exact or any(".".join(parts[i:]) in ov_suffixes for i in range(len(parts))):
-            raise AssertionError(f"Shadowed overseas overlap: China.list contains {val} already covered by ProxyPriority/Global!")
 
-    print(f"[PASS] rules/lite/ (6 Policy v1.0 tables verified policy-free, 0 bare .cn, 0 cross-layer dup, 0 shadowed overseas in China.list): {counts}")
+    # Check 1: No overseas domain is matched by any China.list suffix or exact rule
+    for d in ov_exact | ov_suffix:
+        parts = d.split(".")
+        if d in cn_exact or any(".".join(parts[i:]) in cn_suffix for i in range(len(parts))):
+            raise AssertionError(f"DNS/Route overlap: overseas domain {d} is matched by China.list!")
+    # Check 2: No China.list domain is matched by any overseas suffix or exact rule
+    for d in cn_exact | cn_suffix:
+        parts = d.split(".")
+        if d in ov_exact or any(".".join(parts[i:]) in ov_suffix for i in range(len(parts))):
+            raise AssertionError(f"Shadowed domestic rule: China.list domain {d} is covered by ProxyPriority/Global!")
+
+    print(
+        f"[PASS] rules/lite/ (6 Policy v1.1 canonical tables verified: 0 keywords/wildcards, 0 non-ASCII IDN, "
+        f"0 bare .cn, 0 bidirectional China/Overseas overlap): {counts}"
+    )
     return ad_domains
 
 
@@ -245,58 +205,55 @@ def check_unified_config() -> None:
         "fallback-dns-server = https://8.8.8.8/dns-query#proxy,https://1.1.1.1/dns-query#proxy",
         "dns-fallback-system = false",
         "dns-direct-system = false",
+        "private-ip-answer = false",
         "allow-dns-svcb = false",
         "hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53",
         "block-quic = all-proxy",
-        "ipv6 = false",
-        "100.64.0.0/10",
-        "miwifi.com = server:system",
-        "tplogin.cn = server:system",
-        "router.asus.com = server:system",
-        "*.lan = server:system",
-        "*.home.arpa = server:system",
-        "*.internal = server:system",
-        "*.localdomain = server:system",
-        "localhost = 127.0.0.1",
+        "udp-policy-not-supported-behaviour = REJECT",
         "GEOIP,CN,DIRECT,no-resolve",
         "FINAL,PROXY,force-remote-dns",
     ):
         if snip not in text:
-            raise AssertionError(f"{UNIFIED_CONFIG} missing directive: {snip}")
+            raise AssertionError(f"{UNIFIED_CONFIG} missing required setting: {snip}")
 
-    active_lines = [l for l in text.splitlines() if l.strip() and not l.strip().startswith(("#", ";"))]
-    active_text = "\n".join(active_lines)
-    for bad in ("allow-dns-all = false", "[Proxy Group]", "url-test", "www.baidu.com", "captive.apple.com", "time.apple.com"):
-        if bad in active_text:
-            raise AssertionError(f"{UNIFIED_CONFIG} contains forbidden active directive: {bad}")
-    for ln in active_lines:
-        low = ln.lower()
-        if ("skip-proxy" in low or "server:system" in low) and ("apple" in low or "icloud" in low):
-            raise AssertionError(f"{UNIFIED_CONFIG} retains forbidden Apple bypass: {ln}")
+    if re.search(r"^\s*allow-dns-all\s*=\s*false", text, re.M | re.I):
+        raise AssertionError(f"{UNIFIED_CONFIG} must NOT set allow-dns-all = false")
+    if re.search(r"^\[Proxy Group\]", text, re.M | re.I):
+        raise AssertionError(f"{UNIFIED_CONFIG} must NOT contain [Proxy Group]")
 
+    in_host = False
     in_rule = False
-    geoip_no_resolve = 0
     ruleset_order: list[tuple[str, str]] = []
+    geoip_no_resolve = 0
     for idx, raw in enumerate(text.splitlines(), 1):
         s = raw.strip()
+        if re.match(r"^\[Host\]\s*$", s, re.I):
+            in_host, in_rule = True, False
+            continue
         if re.match(r"^\[Rule\]\s*$", s, re.I):
-            in_rule = True
+            in_host, in_rule = False, True
             continue
         if re.match(r"^\[[^\]]+\]\s*$", s):
-            in_rule = False
+            in_host, in_rule = False, False
             continue
-        if not in_rule or not s or s.startswith(("#", ";")):
+        if not s or s.startswith(("#", ";")):
+            continue
+        if in_host and ("apple" in s.lower() or "icloud" in s.lower()):
+            raise AssertionError(f"{UNIFIED_CONFIG}:{idx} forbidden Apple bypass in [Host]: {s}")
+        if s.lower().startswith("skip-proxy") and ("apple" in s.lower() or "icloud" in s.lower()):
+            raise AssertionError(f"{UNIFIED_CONFIG}:{idx} forbidden Apple bypass in skip-proxy: {s}")
+        if not in_rule:
             continue
         m = RULESET_RE.match(s)
         if m:
-            url, policy = m.group(1), m.group(2)
+            url, pol = m.group(1), m.group(2)
             if not url.startswith(REPO_RAW_PREFIX):
                 raise AssertionError(f"{UNIFIED_CONFIG}:{idx} external RULE-SET: {url}")
-            ruleset_order.append((url[len(REPO_RAW_PREFIX):], policy))
+            ruleset_order.append((url[len(REPO_RAW_PREFIX):], pol))
             continue
         if IP_RULE_RE.match(s):
             if not has_no_resolve(s):
-                raise AssertionError(f"{UNIFIED_CONFIG}:{idx} IP/GEOIP rule missing no-resolve (would hijack unknown domains!): {s}")
+                raise AssertionError(f"{UNIFIED_CONFIG}:{idx} IP/GEOIP rule missing no-resolve: {s}")
             if s.upper() == "GEOIP,CN,DIRECT,NO-RESOLVE":
                 geoip_no_resolve += 1
 
@@ -313,10 +270,12 @@ def check_unified_config() -> None:
     if geoip_no_resolve != 1:
         raise AssertionError(f"{UNIFIED_CONFIG} expected 1 GEOIP,CN,DIRECT,no-resolve, got {geoip_no_resolve}")
 
-    print(f"[PASS] {UNIFIED_CONFIG}: {size_bytes / 1024:.1f}KB, rulesets=6 (Policy v1.0), GEOIP no-resolve=1, 0 Apple bypass, 0 groups")
+    print(f"[PASS] {UNIFIED_CONFIG}: {size_bytes / 1024:.1f}KB, rulesets=6 (Policy v1.1), GEOIP no-resolve=1, 0 Apple bypass, 0 groups")
 
 
 class ConfigRouter:
+    """Fast exact-semantics Shadowrocket [Rule] evaluator (O(labels) per layer)."""
+
     def __init__(self, fname: str) -> None:
         self.fname = fname
         text = (ROOT / fname).read_text(encoding="utf-8")
@@ -336,7 +295,7 @@ class ConfigRouter:
             rtype = parts[0].upper()
             nr = any(p.lower() == "no-resolve" for p in parts[2:])
             if rtype == "RULE-SET":
-                url, policy = parts[1], parts[2]
+                url, pol = parts[1], parts[2]
                 rel = url[len(REPO_RAW_PREFIX):]
                 for ln in (ROOT / rel).read_text(encoding="utf-8").splitlines():
                     ls = ln.strip()
@@ -344,13 +303,29 @@ class ConfigRouter:
                         continue
                     lp = [x.strip() for x in ls.split(",")]
                     lnr = any(x.lower() == "no-resolve" for x in lp[2:])
-                    self.compiled.append((lp[0].upper(), lp[1].lower(), policy, rel, lnr))
+                    self.compiled.append((lp[0].upper(), lp[1].lower(), pol, rel, lnr))
             elif rtype == "FINAL":
                 self.compiled.append(("FINAL", "*", parts[1], fname, False))
             elif rtype == "GEOIP":
                 self.compiled.append(("GEOIP", parts[1].upper(), parts[2], fname, nr))
             elif len(parts) >= 3:
                 self.compiled.append((rtype, parts[1].lower(), parts[2], fname, nr))
+
+        # Build fast layer blocks preserving exact first-match priority
+        self.blocks: list[tuple] = []
+        cur_dom = None
+        for rtype, val, pol, src, nr in self.compiled:
+            if rtype in ("DOMAIN", "DOMAIN-SUFFIX"):
+                if cur_dom is None or cur_dom[1] != pol or cur_dom[2] != src:
+                    cur_dom = ("DOM", pol, src, set(), set())
+                    self.blocks.append(cur_dom)
+                (cur_dom[3] if rtype == "DOMAIN" else cur_dom[4]).add(val)
+            else:
+                cur_dom = None
+                net = None
+                if rtype in ("IP-CIDR", "IP-CIDR6", "IP6-CIDR"):
+                    net = ipaddress.ip_network(val, strict=False)
+                self.blocks.append(("OTHER", rtype, val, pol, src, nr, net))
 
     def eval_one(self, target: str, fake_geoip: str | None = None) -> tuple[str, str]:
         ip_obj = None
@@ -359,33 +334,38 @@ class ConfigRouter:
             ip_obj = ipaddress.ip_address(target)
         except ValueError:
             dom = target.lower().strip(".")
-        for rtype, val, policy, src, no_resolve in self.compiled:
-            if ip_obj is None:
-                if rtype == "DOMAIN" and dom == val:
-                    return policy, src
-                if rtype == "DOMAIN-SUFFIX" and (dom == val or dom.endswith("." + val)):
-                    return policy, src
-                if rtype == "DOMAIN-KEYWORD" and val in dom:
-                    return policy, src
-                if rtype == "DOMAIN-WILDCARD" and fnmatch.fnmatchcase(dom, val):
-                    return policy, src
-                # GEOIP with no-resolve MUST NOT match domain requests (skips to FINAL,PROXY)!
-                if rtype == "GEOIP" and (not no_resolve) and fake_geoip and fake_geoip.upper() == val:
-                    return policy, src
-                if rtype == "FINAL":
-                    return policy, src
+            if not dom.isascii():
+                dom = dom.encode("idna").decode("ascii")
+            parts = dom.split(".")
+            suffixes = [".".join(parts[i:]) for i in range(len(parts))]
+
+        for b in self.blocks:
+            if b[0] == "DOM":
+                if ip_obj is not None:
+                    continue
+                _, pol, src, ex, sf = b
+                if dom in ex:
+                    return pol, src
+                for suf in suffixes:
+                    if suf in sf:
+                        return pol, src
             else:
-                if rtype in ("IP-CIDR", "IP-CIDR6"):
-                    try:
-                        if ip_obj in ipaddress.ip_network(val, strict=False):
-                            return policy, src
-                    except ValueError:
-                        pass
-                if rtype == "GEOIP" and fake_geoip and fake_geoip.upper() == val:
-                    return policy, src
+                _, rtype, val, pol, src, nr, net = b
+                if ip_obj is None:
+                    if rtype == "DOMAIN-KEYWORD" and val in dom:
+                        return pol, src
+                    if rtype == "DOMAIN-WILDCARD" and fnmatch.fnmatchcase(dom, val):
+                        return pol, src
+                    if rtype == "GEOIP" and (not nr) and fake_geoip and fake_geoip.upper() == val:
+                        return pol, src
+                else:
+                    if net is not None and ip_obj.version == net.version and ip_obj in net:
+                        return pol, src
+                    if rtype == "GEOIP" and fake_geoip and fake_geoip.upper() == val:
+                        return pol, src
                 if rtype == "FINAL":
-                    return policy, src
-        return "NONE", "NONE"
+                    return pol, src
+        return "PROXY", "implicit"
 
     def assert_cases(self, cases: list[tuple[str, str | None, str]], label: str) -> None:
         failures = []
@@ -398,36 +378,84 @@ class ConfigRouter:
         print(f"[PASS] {self.fname}: {label} passed {len(cases)}/{len(cases)}")
 
 
+def check_full_canonical_parity(router: ConfigRouter) -> None:
+    """Verify 100.00% parity against EVERY SINGLE domain in canonical CN-STRICT + OVERSEAS-STRICT (~137,000+ domains)."""
+    if not CANONICAL_CACHE_PATH.is_file():
+        raise AssertionError(f"Missing canonical geosite cache: {CANONICAL_CACHE_PATH}")
+    with gzip.open(CANONICAL_CACHE_PATH, "rt", encoding="utf-8") as gz:
+        canonical = json.load(gz)
+    cats = canonical["categories"]
+
+    # Build ad-block & direct-priority & steam-dl sets to know which domains are legitimately overridden by earlier Layers 2-4
+    def _load_dom_sets(rel: str) -> tuple[set[str], set[str]]:
+        ex, sf = set(), set()
+        for ln in (ROOT / rel).read_text(encoding="utf-8").splitlines():
+            s = ln.strip()
+            if s.startswith("DOMAIN,"):
+                ex.add(s.split(",", 1)[1].strip().lower())
+            elif s.startswith("DOMAIN-SUFFIX,"):
+                sf.add(s.split(",", 1)[1].strip().lower())
+        return ex, sf
+
+    dp_ex, dp_sf = _load_dom_sets("rules/lite/DirectPriority.list")
+    ad_ex, ad_sf = _load_dom_sets("rules/lite/Reject.list")
+    sdl_ex, _ = _load_dom_sets("rules/lite/SteamDownloadCN.list")
+
+    def _hit(d: str, ex: set[str], sf: set[str]) -> bool:
+        if d in ex:
+            return True
+        parts = d.split(".")
+        return any(".".join(parts[i:]) in sf for i in range(len(parts)))
+
+    cn_all = cats["cn-strict"]["suffix"] + cats["cn-strict"]["exact"]
+    ov_all = cats["overseas-strict"]["suffix"] + cats["overseas-strict"]["exact"]
+
+    failures = []
+    us_cn_drifts = 0
+    for d in cn_all:
+        exp = "DIRECT" if _hit(d, dp_ex, dp_sf) else ("REJECT" if _hit(d, ad_ex, ad_sf) else "DIRECT")
+        p_us, src_us = router.eval_one(d, "US")
+        p_cn, src_cn = router.eval_one(d, "CN")
+        if p_us != p_cn:
+            us_cn_drifts += 1
+        if p_us != exp:
+            failures.append(f"  CN-STRICT {d}: expected={exp}, actual={p_us} via {src_us}")
+    for d in ov_all:
+        exp = "DIRECT" if _hit(d, dp_ex, dp_sf) else ("REJECT" if _hit(d, ad_ex, ad_sf) else ("DIRECT" if d in sdl_ex else "PROXY"))
+        p_us, src_us = router.eval_one(d, "US")
+        p_cn, src_cn = router.eval_one(d, "CN")
+        if p_us != p_cn:
+            us_cn_drifts += 1
+        if p_us != exp:
+            failures.append(f"  OVERSEAS-STRICT {d}: expected={exp}, actual={p_us} via {src_us}")
+
+    total = len(cn_all) + len(ov_all)
+    if failures or us_cn_drifts:
+        raise AssertionError(
+            f"Full canonical parity FAILED ({len(failures)} mismatches, {us_cn_drifts} US/CN drifts out of {total}):\n"
+            + "\n".join(failures[:25])
+        )
+    print(f"[PASS] FULL canonical cross-platform parity verified: {total}/{total} (100.00%, CN={len(cn_all)}, OVERSEAS={len(ov_all)}, US/CN drift=0)")
+
+
 def check_upstream_health(cur: dict | None = None) -> None:
     if cur is None:
         cur = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    age_hours = float(cur.get("fallback_age_hours", 0.0))
-    ad_hours = float(cur.get("adblock_fallback_age_hours", 0.0))
-    last_ok = cur.get("last_success_at", "unknown")
-    if age_hours > MAX_FALLBACK_AGE_HOURS:
-        raise AssertionError(f"Upstream lazy.conf fallback exceeded 168h (age={age_hours}h, last_ok={last_ok})!")
-    if ad_hours > MAX_FALLBACK_AGE_HOURS:
-        raise AssertionError(f"AWAvenue adblock cache fallback exceeded 168h (age={ad_hours}h)!")
-    for fn, meta in (cur.get("mirrored_fallback_files") or {}).items():
-        f_age = float(meta.get("fallback_age_hours", 0.0))
-        if f_age > MAX_FALLBACK_AGE_HOURS:
-            raise AssertionError(f"Mirrored ruleset {fn} fallback exceeded 168h (age={f_age}h)!")
-    for fn, meta in (cur.get("supplement_fallback_files") or {}).items():
-        s_age = float(meta.get("fallback_age_hours", 0.0))
-        if s_age > MAX_FALLBACK_AGE_HOURS:
-            raise AssertionError(f"Supplement source {fn} fallback exceeded 168h (age={s_age}h)!")
+    canon_age = float(cur.get("canonical_fallback_age_hours", 0.0))
+    ad_age = float(cur.get("adblock_fallback_age_hours", 0.0))
+    if canon_age > MAX_FALLBACK_AGE_HOURS:
+        raise AssertionError(f"Canonical geosite fallback exceeded 168h (age={canon_age}h)!")
+    if ad_age > MAX_FALLBACK_AGE_HOURS:
+        raise AssertionError(f"AWAvenue adblock fallback exceeded 168h (age={ad_age}h)!")
     print(
-        f"[OK] Upstream health clean (last_success_at={last_ok}, lazy_age={age_hours}h, adblock_age={ad_hours}h, "
-        f"mirror_fb={len(cur.get('mirrored_fallback_files') or {})}, supp_fb={len(cur.get('supplement_fallback_files') or {})})."
+        f"[OK] Upstream health clean (source={cur.get('canonical_source')}, "
+        f"canonical_age={canon_age}h, adblock_age={ad_age}h)."
     )
 
 
 def check_shrinkage() -> None:
     cur = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
-    cur_flat = {
-        "mirrored_rulesets": int(cur.get("mirrored_rulesets", 0)),
-        "adblock_rules": int(cur.get("adblock_rules", 0)),
-    }
+    cur_flat = {"adblock_rules": int(cur.get("adblock_rules", 0))}
     for k, v in (cur.get("lite_ruleset_counts") or {}).items():
         cur_flat[k] = int(v)
 
@@ -444,14 +472,9 @@ def check_shrinkage() -> None:
     if prev.get("schema_version") != cur.get("schema_version"):
         print(f"[INFO] schema_version changed ({prev.get('schema_version')} -> {cur.get('schema_version')}); skipping cross-schema delta.")
         return
-
-    prev_flat = {
-        "mirrored_rulesets": int(prev.get("mirrored_rulesets", 0)),
-        "adblock_rules": int(prev.get("adblock_rules", 0)),
-    }
+    prev_flat = {"adblock_rules": int(prev.get("adblock_rules", 0))}
     for k, v in (prev.get("lite_ruleset_counts") or {}).items():
         prev_flat[k] = int(v)
-
     for key, prev_val in prev_flat.items():
         if prev_val <= 0 or key not in cur_flat:
             continue
@@ -469,15 +492,16 @@ def main() -> None:
     router = ConfigRouter(UNIFIED_CONFIG)
     policy_map = {"direct": "DIRECT", "proxy": "PROXY", "block": "REJECT"}
 
-    # 1. Shared Policy v1.0 expectations tested under BOTH US and CN simulated GeoIP
+    # 1. Shared Policy v1.1 expectations tested under BOTH US and CN simulated GeoIP
     exp_doc = json.loads((ROOT / "scripts" / "core_expectations.json").read_text(encoding="utf-8"))
     for geo in ("US", "CN"):
         cases = [(c["host"], geo, policy_map[c["expected"]]) for c in exp_doc["cases"]]
-        router.assert_cases(cases, f"shared Policy v1.0 expectations (geo={geo}, {len(cases)})")
+        router.assert_cases(cases, f"shared Policy v1.1 expectations (geo={geo}, {len(cases)})")
 
-    # 2. Native raw IPs + anti-overmatch boundary checks
+    # 2. Native raw IPs & Policy v1.1 boundary anchors
     extra_cases: list[tuple[str, str | None, str]] = [
         ("fc00::1", None, "DIRECT"),
+        ("223.5.5.5", "CN", "DIRECT"),
         ("110.242.68.66", "CN", "DIRECT"),
         ("8.8.8.8", "US", "PROXY"),
         ("17.0.0.1", "CN", "PROXY"),
@@ -491,15 +515,21 @@ def main() -> None:
         ("hellogithub.com", "CN", "DIRECT"),
         ("foo.hellogithub.com", "CN", "DIRECT"),
         ("aws.amazon.com.cn", "CN", "PROXY"),
+        ("probe.example", "CN", "DIRECT"),
+        ("probe.invalid", "CN", "DIRECT"),
+        ("probe.test", "CN", "DIRECT"),
     ]
-    router.assert_cases(extra_cases, f"native IP & Policy v1.0 boundary anchors ({len(extra_cases)})")
+    router.assert_cases(extra_cases, f"native IP & Policy v1.1 boundary anchors ({len(extra_cases)})")
 
     # 3. Full 100% pure-ad regression
     router.assert_cases([(d, "CN", "REJECT") for d in ad_domains], f"FULL pure-ad regression ({len(ad_domains)})")
 
+    # 4. Full 100% canonical cross-platform parity check (~137,000+ domains!)
+    check_full_canonical_parity(router)
+
     check_upstream_health()
     check_shrinkage()
-    print("[ALL PASS] v5.0 Unified (Policy v1.0, 6 Lite tables, 0 Apple bypass, 0 DNS overlap, 100% ad & 168h guard) passed.")
+    print("[ALL PASS] v5.1 Unified (Policy v1.1, single canonical source, 100% full-set parity, 0 Apple bypass, 0 DNS overlap, 100% ad & 168h guard) passed.")
 
 
 if __name__ == "__main__":

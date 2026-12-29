@@ -1,5 +1,0 @@
-# Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/DouBan/DouBan.list
-# rules=3, ip_normalized=0, noise_stripped=0
-DOMAIN-SUFFIX,douban.com
-DOMAIN-SUFFIX,douban.fm
-DOMAIN-SUFFIX,doubanio.com

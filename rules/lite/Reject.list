@@ -1,4 +1,4 @@
-# rules/lite/Reject.list — Policy v1.0 Layer 3 (REJECT: Strict domestic + foreign pure ads)
+# rules/lite/Reject.list — Policy v1.1 Layer 3 (REJECT: Strict domestic + foreign pure ads)
 # Total rules: 611
 DOMAIN-SUFFIX,1rtb.com
 DOMAIN-SUFFIX,2mdn-cn.net
