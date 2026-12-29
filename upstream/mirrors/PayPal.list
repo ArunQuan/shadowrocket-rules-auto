@@ -1,12 +1,15 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/PayPal/PayPal.list
-# rules=234, ip_normalized=0, noise_stripped=14
+# rules=244, ip_normalized=0, noise_stripped=4
 DOMAIN-SUFFIX,account-paypal.info
 DOMAIN-SUFFIX,account-paypal.net
 DOMAIN-SUFFIX,account-paypal.org
 DOMAIN-SUFFIX,accountpaypal.com
 DOMAIN-SUFFIX,accountpaypal.net
 DOMAIN-SUFFIX,accountpaypal.org
+DOMAIN-SUFFIX,anfutong.cn
 DOMAIN-SUFFIX,anfutong.com
+DOMAIN-SUFFIX,anfutong.com.cn
+DOMAIN-SUFFIX,beibao.cn
 DOMAIN-SUFFIX,beibao.com
 DOMAIN-SUFFIX,bill-safe.com
 DOMAIN-SUFFIX,billmelater.com
@@ -155,11 +158,14 @@ DOMAIN-SUFFIX,paypal.hk
 DOMAIN-SUFFIX,paypal.info
 DOMAIN-SUFFIX,paypal.jp
 DOMAIN-SUFFIX,paypal.me
+DOMAIN-SUFFIX,paypal.net.cn
+DOMAIN-SUFFIX,paypal.org.cn
 DOMAIN-SUFFIX,paypal.so
 DOMAIN-SUFFIX,paypal.us
 DOMAIN-SUFFIX,paypalbeacon.com
 DOMAIN-SUFFIX,paypalbenefits.com
 DOMAIN-SUFFIX,paypalbrasil.com
+DOMAIN-SUFFIX,paypalcommunity.cn
 DOMAIN-SUFFIX,paypalcommunity.com
 DOMAIN-SUFFIX,paypalcommunity.net
 DOMAIN-SUFFIX,paypalcommunity.org
@@ -167,7 +173,9 @@ DOMAIN-SUFFIX,paypalcorp.com
 DOMAIN-SUFFIX,paypalcredit.com
 DOMAIN-SUFFIX,paypalcreditcard.com
 DOMAIN-SUFFIX,paypalgivingfund.org
+DOMAIN-SUFFIX,paypalhere.cn
 DOMAIN-SUFFIX,paypalhere.com
+DOMAIN-SUFFIX,paypalhere.com.cn
 DOMAIN-SUFFIX,paypalhere.info
 DOMAIN-SUFFIX,paypalhere.net
 DOMAIN-SUFFIX,paypalhere.org
@@ -229,8 +237,10 @@ DOMAIN-SUFFIX,wiremoneytoirelandwithxoomeasierandcheaper.com
 DOMAIN-SUFFIX,www-paypal.info
 DOMAIN-SUFFIX,www-paypal.us
 DOMAIN-SUFFIX,wwwxoom.com
+DOMAIN-SUFFIX,xn--bnq297cix3a.cn
 DOMAIN-SUFFIX,xoom-experience.com
 DOMAIN-SUFFIX,xoom.com
 DOMAIN-SUFFIX,xoom.io
+DOMAIN-SUFFIX,xoom.net.cn
 DOMAIN-SUFFIX,xoom.us
 DOMAIN-SUFFIX,xoomcom.com

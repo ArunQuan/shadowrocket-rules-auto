@@ -39,10 +39,10 @@ jobs:
       - name: Clone v2fly/domain-list-community (shallow)
         run: git clone --depth 1 https://github.com/v2fly/domain-list-community.git v2fly-data
 
-      - name: Build unified v4.5 Shadowrocket config & 5 Lite rulesets
+      - name: Build unified Policy v1.0 Shadowrocket config & 6 Lite rulesets (v5.0 Unified)
         run: python3 scripts/build.py
 
-      - name: Audit DNS leak-prevention, shared core expectations, 100% ad regression & full 168h cache guard
+      - name: Audit Policy v1.0 order, zero Apple bypass, zero DNS overlap, 100% ad regression & 168h cache guard
         run: python3 scripts/verify.py
 
       - name: Commit and push updated config if changed
@@ -50,10 +50,9 @@ jobs:
           rm -rf v2fly-data tmp
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add lazy-dns-ad.conf rules/ qrcodes/ manifest.json
-          if [ -d upstream ]; then git add upstream/; fi
+          git add -A lazy-dns-ad.conf rules/ qrcodes/ manifest.json upstream/
           if ! git diff --cached --quiet; then
-            git commit -m "chore: daily sync shadowrocket unified rules ($(date -u +%Y-%m-%d)) [skip ci]"
+            git commit -m "chore: daily sync shadowrocket Policy v1.0 rules ($(date -u +%Y-%m-%d)) [skip ci]"
             git push origin main
           else
             echo "No rule changes today."

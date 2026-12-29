@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/HBO/HBO.list
-# rules=87, ip_normalized=0, noise_stripped=5
+# rules=86, ip_normalized=0, noise_stripped=6
 DOMAIN-SUFFIX,bcbolthboa-a.akamaihd.net
 DOMAIN-SUFFIX,beforeigners.com
 DOMAIN-SUFFIX,brightline.tv
@@ -10,7 +10,6 @@ DOMAIN-SUFFIX,discomax.com
 DOMAIN-SUFFIX,elpionero.es
 DOMAIN-SUFFIX,forthethrone.com
 DOMAIN-SUFFIX,h264.io
-DOMAIN-SUFFIX,hbo
 DOMAIN-SUFFIX,hbo-europe.com
 DOMAIN-SUFFIX,hbo.ba
 DOMAIN-SUFFIX,hbo.bg

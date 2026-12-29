@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Game/Game.list
-# rules=1206, ip_normalized=0, noise_stripped=9
+# rules=1193, ip_normalized=0, noise_stripped=22
 DOMAIN,a.ppy.sh
 DOMAIN,a4e8s8k3.map2.ssl.hwcdn.net
 DOMAIN,assets.ppy.sh
@@ -95,10 +95,8 @@ DOMAIN,ubistatic8-a.akamaihd.net
 DOMAIN,ubistatic9-a.akamaihd.net
 DOMAIN,videos-rockstargames-com.akamaized.net
 DOMAIN,wb-agora-hydra-file-storage-k1.s3.amazonaws.com
-DOMAIN,xz.pphimalayanrt.com
 DOMAIN-SUFFIX,100classicbooks.com
 DOMAIN-SUFFIX,123u.com
-DOMAIN-SUFFIX,17173.com
 DOMAIN-SUFFIX,17173cdn.com
 DOMAIN-SUFFIX,17roco.com
 DOMAIN-SUFFIX,1y.com
@@ -216,7 +214,6 @@ DOMAIN-SUFFIX,bilibiligame.cn
 DOMAIN-SUFFIX,bilibiligame.co
 DOMAIN-SUFFIX,bilibiligame.net
 DOMAIN-SUFFIX,biligame.co
-DOMAIN-SUFFIX,biligame.com
 DOMAIN-SUFFIX,biligame.net
 DOMAIN-SUFFIX,bioware.com
 DOMAIN-SUFFIX,biowarestore.com
@@ -265,6 +262,7 @@ DOMAIN-SUFFIX,clashmini.com
 DOMAIN-SUFFIX,clashofclans.com
 DOMAIN-SUFFIX,clashroyale.com
 DOMAIN-SUFFIX,clashroyaleapp.com
+DOMAIN-SUFFIX,client-update.queniuqe.com
 DOMAIN-SUFFIX,cncrivals.com
 DOMAIN-SUFFIX,codm.com
 DOMAIN-SUFFIX,commandandconquer.com
@@ -303,7 +301,6 @@ DOMAIN-SUFFIX,dicela.net
 DOMAIN-SUFFIX,diddykongracing.com
 DOMAIN-SUFFIX,dinopoloclub.com
 DOMAIN-SUFFIX,dkr.com
-DOMAIN-SUFFIX,dl.steam.clngaa.com
 DOMAIN-SUFFIX,dobest.com
 DOMAIN-SUFFIX,dodi-repacks.download
 DOMAIN-SUFFIX,dodi-repacks.site
@@ -438,7 +435,6 @@ DOMAIN-SUFFIX,goto-game.mobi
 DOMAIN-SUFFIX,goto-game.net.cn
 DOMAIN-SUFFIX,goto-game.org
 DOMAIN-SUFFIX,gotolink.net
-DOMAIN-SUFFIX,gouhuo.qq.com
 DOMAIN-SUFFIX,gpstatic.com
 DOMAIN-SUFFIX,gstore.val.manlaxy.com
 DOMAIN-SUFFIX,gtgres.com
@@ -708,7 +704,6 @@ DOMAIN-SUFFIX,nintendonyc.com
 DOMAIN-SUFFIX,nintendostore.com
 DOMAIN-SUFFIX,nintendoswitch.cn
 DOMAIN-SUFFIX,nintendoswitch.com
-DOMAIN-SUFFIX,nintendoswitch.com.cn
 DOMAIN-SUFFIX,nintendoswitch.net
 DOMAIN-SUFFIX,nintendoswitchtogether.com
 DOMAIN-SUFFIX,nintendowii.com
@@ -746,7 +741,6 @@ DOMAIN-SUFFIX,playoverwatch.com
 DOMAIN-SUFFIX,playparagon.com
 DOMAIN-SUFFIX,playriftbound.com
 DOMAIN-SUFFIX,playruneterra.com
-DOMAIN-SUFFIX,playstation
 DOMAIN-SUFFIX,playstation.com
 DOMAIN-SUFFIX,playstation.net
 DOMAIN-SUFFIX,playstationnetwork.com
@@ -758,6 +752,7 @@ DOMAIN-SUFFIX,pokedex3d.com
 DOMAIN-SUFFIX,pokemon-moon.com
 DOMAIN-SUFFIX,pokemon-sun.com
 DOMAIN-SUFFIX,pokemon-sunmoon.com
+DOMAIN-SUFFIX,pokemon-unitepgame.com
 DOMAIN-SUFFIX,pokemon.com
 DOMAIN-SUFFIX,pokemonbank.com
 DOMAIN-SUFFIX,pokemonblackwhite.com
@@ -864,7 +859,6 @@ DOMAIN-SUFFIX,roblox.net
 DOMAIN-SUFFIX,roblox.org
 DOMAIN-SUFFIX,roblox.ph
 DOMAIN-SUFFIX,roblox.pt
-DOMAIN-SUFFIX,roblox.qq.com
 DOMAIN-SUFFIX,roblox.sk
 DOMAIN-SUFFIX,roblox.tv
 DOMAIN-SUFFIX,roblox.uk
@@ -875,7 +869,6 @@ DOMAIN-SUFFIX,robloxlabs.com
 DOMAIN-SUFFIX,roborecall.com
 DOMAIN-SUFFIX,rockstargames.com
 DOMAIN-SUFFIX,rockstarnorth.com
-DOMAIN-SUFFIX,roco.qq.com
 DOMAIN-SUFFIX,rowblocks.com
 DOMAIN-SUFFIX,rowblox.com
 DOMAIN-SUFFIX,rsg.ms
@@ -935,9 +928,6 @@ DOMAIN-SUFFIX,spyjinx.com
 DOMAIN-SUFFIX,spyrothedragon.com
 DOMAIN-SUFFIX,squadbusters.com
 DOMAIN-SUFFIX,ssx3.com
-DOMAIN-SUFFIX,st.dl.bscstorage.net
-DOMAIN-SUFFIX,st.dl.eccdnx.com
-DOMAIN-SUFFIX,st.dl.pinyuncloud.com
 DOMAIN-SUFFIX,star-conflict.com
 DOMAIN-SUFFIX,starcraft.com
 DOMAIN-SUFFIX,starcraft2.com
@@ -1113,8 +1103,6 @@ DOMAIN-SUFFIX,wiiugamepad.com
 DOMAIN-SUFFIX,wiivc.net
 DOMAIN-SUFFIX,wildriftesports.com
 DOMAIN-SUFFIX,winegame.net
-DOMAIN-SUFFIX,wmsj.cn
-DOMAIN-SUFFIX,wmsjsteam.com
 DOMAIN-SUFFIX,wmupd.com
 DOMAIN-SUFFIX,wo1wan.com
 DOMAIN-SUFFIX,worldflipper.akamaized.net
@@ -1131,7 +1119,6 @@ DOMAIN-SUFFIX,wowsblitz.com
 DOMAIN-SUFFIX,wplace.live
 DOMAIN-SUFFIX,wtmobile.com
 DOMAIN-SUFFIX,wutheringwaves.cn
-DOMAIN-SUFFIX,xbox
 DOMAIN-SUFFIX,xbox.co
 DOMAIN-SUFFIX,xbox.com
 DOMAIN-SUFFIX,xbox.eu

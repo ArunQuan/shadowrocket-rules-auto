@@ -1,0 +1,14 @@
+# rules/lite/SteamDownloadCN.list — Policy v1.0 Layer 4 (DIRECT: Verified China Mainland Steam game content downloads ONLY)
+# Total rules: 12
+DOMAIN,alibaba.cdn.steampipe.steamcontent.com
+DOMAIN,steampipe.steamcontent.tnkjmec.com
+DOMAIN,dl.steam.clngaa.com
+DOMAIN,dl.steam.ksyna.com
+DOMAIN,st.dl.bscstorage.net
+DOMAIN,st.dl.eccdnx.com
+DOMAIN,st.dl.pinyuncloud.com
+DOMAIN,xz.pphimalayanrt.com
+DOMAIN,lv.queniujq.cn
+DOMAIN,cdn-ali.content.steamchina.com
+DOMAIN,cdn-qc.content.steamchina.com
+DOMAIN,cdn-ws.content.steamchina.com

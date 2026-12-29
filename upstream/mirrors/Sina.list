@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Sina/Sina.list
-# rules=112, ip_normalized=0, noise_stripped=0
+# rules=109, ip_normalized=0, noise_stripped=3
 DOMAIN-SUFFIX,001wifi.com
 DOMAIN-SUFFIX,1kapp.com
 DOMAIN-SUFFIX,4sender.com
@@ -45,7 +45,6 @@ DOMAIN-SUFFIX,sc2yun.com
 DOMAIN-SUFFIX,senderline.com
 DOMAIN-SUFFIX,senderline.net
 DOMAIN-SUFFIX,simadata.cn
-DOMAIN-SUFFIX,sina
 DOMAIN-SUFFIX,sina.cn
 DOMAIN-SUFFIX,sina.com
 DOMAIN-SUFFIX,sina.com.cn
@@ -97,7 +96,6 @@ DOMAIN-SUFFIX,wbimg.cn
 DOMAIN-SUFFIX,wbimg.com
 DOMAIN-SUFFIX,wbimg.com.cn
 DOMAIN-SUFFIX,wcdn.cn
-DOMAIN-SUFFIX,weibo
 DOMAIN-SUFFIX,weibo.cn
 DOMAIN-SUFFIX,weibo.com
 DOMAIN-SUFFIX,weibo.com.cn
@@ -110,5 +108,4 @@ DOMAIN-SUFFIX,weipan.cn
 DOMAIN-SUFFIX,weipan.com.cn
 DOMAIN-SUFFIX,xhaiwai.com
 DOMAIN-SUFFIX,xiaoka.tv
-DOMAIN-SUFFIX,xn--9krt00a
 DOMAIN-SUFFIX,yangfan.org.cn

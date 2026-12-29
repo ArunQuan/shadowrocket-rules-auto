@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Baidu/Baidu.list
-# rules=291, ip_normalized=0, noise_stripped=0
+# rules=290, ip_normalized=0, noise_stripped=1
 DOMAIN-SUFFIX,17swan.com
 DOMAIN-SUFFIX,37swan.com
 DOMAIN-SUFFIX,91.com
@@ -16,7 +16,6 @@ DOMAIN-SUFFIX,apollo-share.com
 DOMAIN-SUFFIX,apollo.auto
 DOMAIN-SUFFIX,baeapps.com
 DOMAIN-SUFFIX,baetyl.tech
-DOMAIN-SUFFIX,baidu
 DOMAIN-SUFFIX,baidu-1img.cn
 DOMAIN-SUFFIX,baidu-2img.cn
 DOMAIN-SUFFIX,baidu-3img.cn

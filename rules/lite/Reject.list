@@ -1,5 +1,4 @@
-# rules/lite/Reject.list — Unified Lite Layer 2 (REJECT)
-# Contains: AWAvenue Only.Ads + Core Pure Foreign Ads (0 checkout/payment/deep-link/core-app disruption)
+# rules/lite/Reject.list — Policy v1.0 Layer 3 (REJECT: Strict domestic + foreign pure ads)
 # Total rules: 611
 DOMAIN-SUFFIX,1rtb.com
 DOMAIN-SUFFIX,2mdn-cn.net
