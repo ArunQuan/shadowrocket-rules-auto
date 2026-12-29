@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Facebook/Facebook.list
-# rules=584, ip_normalized=0, noise_stripped=0
+# rules=583, ip_normalized=0, noise_stripped=1
 DOMAIN-SUFFIX,aboutfacebook.com
 DOMAIN-SUFFIX,accessfacebookfromschool.com
 DOMAIN-SUFFIX,accountkit.com
@@ -548,7 +548,6 @@ DOMAIN-SUFFIX,wwwmfacebook.com
 DOMAIN-SUFFIX,yogalayout.com
 DOMAIN-SUFFIX,zuckerberg.com
 DOMAIN-SUFFIX,zuckerberg.net
-DOMAIN-KEYWORD,facebook
 DOMAIN-KEYWORD,fbcdn
 IP-CIDR,3.123.36.126/32,no-resolve
 IP-CIDR,31.13.24.0/21,no-resolve

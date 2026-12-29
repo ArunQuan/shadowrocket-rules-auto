@@ -3,5 +3,5 @@
 #   DOMAIN-SUFFIX,example.com,DIRECT
 #   DOMAIN-SUFFIX,example.org,PROXY
 #   DOMAIN-SUFFIX,ads.example.com,REJECT
-# 修改并提交到 main 后，GitHub Actions 会自动重新生成四套配置。
+# 修改并提交到 main 后，GitHub Actions 会自动重新生成唯一主力配置 lazy-dns-ad.conf。
 # 空行和以 # 开头的注释行会被忽略。

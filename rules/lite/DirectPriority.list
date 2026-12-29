@@ -1,6 +1,6 @@
 # rules/lite/DirectPriority.list — Unified Lite Layer 1 (DIRECT)
-# Contains: Lan + Private/CGNAT IP-CIDR + SteamCN Downloads + MicrosoftCN Exact Office/Update CDN
-# Total rules: 210
+# Contains: Lan + Private/CGNAT IP-CIDR + iOS captive/time + SteamCN/PlayStationCN + MicrosoftCN Exact Office/Update CDN
+# Total rules: 213
 DOMAIN,asusrouter.com
 DOMAIN,instant.arubanetworks.com
 DOMAIN,local.adguard.org
@@ -133,10 +133,8 @@ DOMAIN-SUFFIX,test
 DOMAIN-SUFFIX,tplinkwifi.net
 DOMAIN-SUFFIX,ts.net
 DOMAIN-SUFFIX,zte.home
-DOMAIN,csgo.wmsj.cn
 DOMAIN,dl.steam.clngaa.com
 DOMAIN,dl.steam.ksyna.com
-DOMAIN,dota2.wmsj.cn
 DOMAIN,gstore.val.manlaxy.com
 DOMAIN,st.dl.bscstorage.net
 DOMAIN,st.dl.eccdnx.com
@@ -144,7 +142,6 @@ DOMAIN,st.dl.pinyuncloud.com
 DOMAIN,steampipe.steamcontent.tnkjmec.com
 DOMAIN,steampowered.com.8686c.com
 DOMAIN,steamstatic.com.8686c.com
-DOMAIN,wmsjsteam.com
 DOMAIN,xz.pphimalayanrt.com
 DOMAIN-SUFFIX,steamchina.com
 DOMAIN-SUFFIX,steamcontent.com
@@ -211,3 +208,9 @@ IP-CIDR,169.254.0.0/16,no-resolve
 IP-CIDR6,::1/128,no-resolve
 IP-CIDR6,fc00::/7,no-resolve
 IP-CIDR6,fe80::/10,no-resolve
+DOMAIN,captive.apple.com
+DOMAIN,time.apple.com
+DOMAIN,dcn01.ps5.update.playstation.net
+DOMAIN-SUFFIX,csgo.wmsj.cn
+DOMAIN-SUFFIX,dota2.wmsj.cn
+DOMAIN-SUFFIX,wmsjsteam.com

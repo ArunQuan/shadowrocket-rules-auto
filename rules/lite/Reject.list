@@ -1,6 +1,6 @@
 # rules/lite/Reject.list — Unified Lite Layer 2 (REJECT)
-# Contains: AWAvenue Only.Ads + Core Pure Foreign Ads (0 checkout/payment/deep-link/business-SDK disruption)
-# Total rules: 636
+# Contains: AWAvenue Only.Ads + Core Pure Foreign Ads (0 checkout/payment/deep-link/core-app disruption)
+# Total rules: 611
 DOMAIN-SUFFIX,1rtb.com
 DOMAIN-SUFFIX,2mdn-cn.net
 DOMAIN-SUFFIX,2mdn.net
@@ -26,11 +26,13 @@ DOMAIN-SUFFIX,chartboost.com
 DOMAIN-SUFFIX,criteo.com
 DOMAIN-SUFFIX,criteo.net
 DOMAIN-SUFFIX,doubleclick-cn.net
+DOMAIN-SUFFIX,doubleclick.cn
 DOMAIN-SUFFIX,doubleclick.net
 DOMAIN-SUFFIX,doubleverify.com
 DOMAIN-SUFFIX,exoclick.com
 DOMAIN-SUFFIX,fancyapi.com
 DOMAIN-SUFFIX,googleadservices.com
+DOMAIN-SUFFIX,googleadsserving.cn
 DOMAIN-SUFFIX,googlesyndication.com
 DOMAIN-SUFFIX,indexww.com
 DOMAIN-SUFFIX,inmobi.com
@@ -221,7 +223,6 @@ DOMAIN,alicoccdncnc-xn.inter.71edge.com
 DOMAIN,alicoccdnct-xn.inter.71edge.com
 DOMAIN,als.baidu.com
 DOMAIN,an.facebook.com
-DOMAIN,analytics.adjust.cn
 DOMAIN,analytics.oceanengine.com
 DOMAIN,analytics.rayjump.com
 DOMAIN,analytics.tiktok.com
@@ -248,12 +249,10 @@ DOMAIN,api.e.kuaishou.com
 DOMAIN,api.fu.xcultur.com
 DOMAIN,api.htp.hubcloud.com.cn
 DOMAIN,api.hzsanjiaomao.com
-DOMAIN,api.installer.xiaomi.com
 DOMAIN,api.jietuhb.com
 DOMAIN,api.shanghailingye.cn
 DOMAIN,api.ssp.xcultur.com
 DOMAIN,api.touch-moblie.com
-DOMAIN,api5-normal-quic-lf.ixigua.com
 DOMAIN,apiyd.my91app.com
 DOMAIN,aqyad.com
 DOMAIN,b1-data.ads.heytapmobi.com
@@ -291,7 +290,6 @@ DOMAIN,cdn-ad.wtzw.com
 DOMAIN,cdn-ads.oss-cn-shanghai.aliyuncs.com
 DOMAIN,cdn.aiclk.com
 DOMAIN,cdn.chinaliftoff-creatives.io
-DOMAIN,cdn.hpplay.com.cn
 DOMAIN,cdn.iads.unitychina.cn
 DOMAIN,cdn.liftoff-creatives.io
 DOMAIN,cheka.biz.weibo.com
@@ -306,7 +304,6 @@ DOMAIN,cn-api.anythinktech.com
 DOMAIN,cn-da.anythinktech.com
 DOMAIN,cn-tk.anythinktech.com
 DOMAIN,commercial.shouji.360.cn
-DOMAIN,conf.hpplay.cn
 DOMAIN,config.chsmarttv.com
 DOMAIN,cpc-service-square.aiclk.com
 DOMAIN,cpro.baidu.com
@@ -346,13 +343,9 @@ DOMAIN,googleadservices-cn.com
 DOMAIN,googletagservices-cn.com
 DOMAIN,gorgon.youdao.com
 DOMAIN,gromore.pangolin-sdk-toutiao.com
-DOMAIN,gslb.hpplay.cn
 DOMAIN,hanlanad.com
 DOMAIN,hc-ssp.sm.cn
-DOMAIN,heads-ak.spotify.com.edgesuite.net
-DOMAIN,heads-fa.spotify.com
 DOMAIN,houyi.kkmh.com
-DOMAIN,hpplay.cdn.cibn.cc
 DOMAIN,huichuan-mc.sm.cn
 DOMAIN,huichuan.sm.cn
 DOMAIN,huodong.ios.shouji.360.cn
@@ -374,7 +367,6 @@ DOMAIN,ifs.tanx.com
 DOMAIN,ii.gdt.qq.com
 DOMAIN,im-x.jd.com
 DOMAIN,image-ad.sm.cn
-DOMAIN,image.hpplay.cn
 DOMAIN,images.outbrainimg.com
 DOMAIN,img-c.heytapimage.com
 DOMAIN,img-x.jd.com
@@ -393,9 +385,7 @@ DOMAIN,ks.ferlytc.com
 DOMAIN,launcher.smart-tv.cn
 DOMAIN,launcherimg.smart-tv.cn
 DOMAIN,lf-event-manager.oceanengine.com
-DOMAIN,lh3.googleadsserving.cn
 DOMAIN,litchiads.com
-DOMAIN,live-api.hktvmall.com
 DOMAIN,liveats-vod.video.ptqy.gitv.tv
 DOMAIN,lm10111.jtrincc.cn
 DOMAIN,loading-cmp.hismarttv.com
@@ -456,7 +446,6 @@ DOMAIN,p3-lm.adkwai.com
 DOMAIN,p66-ad.adkwai.com
 DOMAIN,pangolin-sdk-toutiao-b.com
 DOMAIN,paster-cmp.hismarttv.com
-DOMAIN,pay.sboot.cn
 DOMAIN,pgdt.gtimg.cn
 DOMAIN,pgdt.ugdtimg.com
 DOMAIN,pica-a-display.diwodiwo.xyz
@@ -509,7 +498,6 @@ DOMAIN,sdk.mobads.adwangmai.com
 DOMAIN,sdkaction.biz.weibo.com
 DOMAIN,sdkapi.cloooud.com
 DOMAIN,sdkapp.uve.weibo.com
-DOMAIN,sdkauth.hpplay.cn
 DOMAIN,sdkclick.biz.weibo.com
 DOMAIN,sdkclick.uve.weibo.com
 DOMAIN,sdkconfig.ad.intl.xiaomi.com
@@ -520,16 +508,10 @@ DOMAIN,sdkmonitor.biz.weibo.com
 DOMAIN,sdkreport.e.qq.com
 DOMAIN,sdktmp.hubcloud.com.cn
 DOMAIN,sdownload.stargame.com
-DOMAIN,search.ixigua.com
-DOMAIN,search3-search.ixigua.com
-DOMAIN,search5-search-hl.ixigua.com
-DOMAIN,search5-search.ixigua.com
-DOMAIN,service.vmos.cn
 DOMAIN,sf16-static.i18n-pglstatp.com
 DOMAIN,sh.jd.com
 DOMAIN,sigmob.com
 DOMAIN,skdisplay.jd.com
-DOMAIN,sl.hpplay.cn
 DOMAIN,smad.ms.zhangyue.net
 DOMAIN,smartad.10010.com
 DOMAIN,sms.ads.oppomobile.com
@@ -538,7 +520,6 @@ DOMAIN,ssp.cloooud.com
 DOMAIN,static-s.iqiyi.com
 DOMAIN,static.ads-twitter.com
 DOMAIN,statichf.shihuocdn.cn
-DOMAIN,statics.woozooo.com
 DOMAIN,stg-data.ads.heytapmobi.com
 DOMAIN,sugar.zhihu.com
 DOMAIN,supply.inmobicdn.net
@@ -574,7 +555,6 @@ DOMAIN,tracelog-debug.yunxish.com
 DOMAIN,tracking-adnet.vivo.com.cn
 DOMAIN,tstatic.66mobi.com
 DOMAIN,tuiguang.meitu.com
-DOMAIN,tvapp.hpplay.cn
 DOMAIN,tx-ad.a.yximgs.com
 DOMAIN,tytx.m.cn.miaozhen.com
 DOMAIN,uapi.ads.heytapmobi.com
@@ -597,17 +577,12 @@ DOMAIN,vd6.l.qq.com
 DOMAIN,vi.l.qq.com
 DOMAIN,video-ad.sm.cn
 DOMAIN,video-dsp.pddpic.com
-DOMAIN,video.dispatch.tc.qq.com
 DOMAIN,video.market.xiaomi.com
-DOMAIN,vipauth.hpplay.cn
-DOMAIN,vipgslb.hpplay.cn
-DOMAIN,vlive.qqvideo.tc.qq.com
 DOMAIN,volc.bj.ad.track.66mobi.com
 DOMAIN,vs.biz.weibo.com
 DOMAIN,w.l.qq.com
 DOMAIN,wbapp.mobile.sina.cn
 DOMAIN,wbapp.uve.weibo.com
-DOMAIN,weather-community-drcn.weather.dbankcloud.cn
 DOMAIN,wildcard.moatads.com.edgekey.net
 DOMAIN,win.gdt.qq.com
 DOMAIN,wn.x.jd.com

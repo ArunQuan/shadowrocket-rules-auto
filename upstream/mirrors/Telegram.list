@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Telegram/Telegram.list
-# rules=50, ip_normalized=4, noise_stripped=0
+# rules=49, ip_normalized=4, noise_stripped=1
 DOMAIN,api.imem.app
 DOMAIN,api.iturrit.com
 DOMAIN,api.swiftgram.app
@@ -31,7 +31,6 @@ DOMAIN-SUFFIX,toncenter.com
 DOMAIN-SUFFIX,tx.me
 DOMAIN-SUFFIX,usercontent.dev
 DOMAIN-KEYWORD,nicegram
-DOMAIN-KEYWORD,telegram
 IP-CIDR,5.28.192.0/18,no-resolve
 IP-CIDR,91.105.192.0/23,no-resolve
 IP-CIDR,91.108.0.0/16,no-resolve

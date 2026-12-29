@@ -39,7 +39,7 @@ jobs:
       - name: Clone v2fly/domain-list-community (shallow)
         run: git clone --depth 1 https://github.com/v2fly/domain-list-community.git v2fly-data
 
-      - name: Build unified v4.4 Shadowrocket config & 5 Lite rulesets
+      - name: Build unified v4.5 Shadowrocket config & 5 Lite rulesets
         run: python3 scripts/build.py
 
       - name: Audit DNS leak-prevention, shared core expectations, 100% ad regression & full 168h cache guard

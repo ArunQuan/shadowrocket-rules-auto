@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Build the single unified, OOM-safe, DNS-leak-proof Shadowrocket config (v4.4 Unified).
+"""Build the single unified, OOM-safe, DNS-leak-proof Shadowrocket config (v4.5 Unified).
 
 Outputs:
   - lazy-dns-ad.conf       (THE ONLY config: 0 policy groups, 0 background speed-test, 5 merged rules/lite/*.list tables)
-  - rules/lite/*.list      (5 merged & deduplicated Lite RULE-SETs: DirectPriority, Reject, ProxyPriority, China, Global)
+  - rules/lite/*.list      (5 merged & fully deduplicated Lite RULE-SETs: DirectPriority, Reject, ProxyPriority, China, Global)
   - qrcodes/lazy-dns-ad.png (single QR code for direct scanning in Shadowrocket)
   - upstream/              (503-resilient caches for EVERY upstream source: lazy.conf, awavenue-only-ads.list,
                             sukka-microsoft-cdn.list, mirrors/*.list, supplements/*.list)
-  - manifest.json          (schema v7: independent UTC 168h fallback tracking for lazy, adblock, MicrosoftCN,
-                            every mirror, and every supplement source)
+  - manifest.json          (schema v8: content-fingerprint change detection for zero daily no-op commits +
+                            independent first_failure_at UTC 168h fallback tracking across all 5 upstream categories)
 """
 
 from __future__ import annotations
@@ -65,7 +65,27 @@ PRIVATE_IP_RULESET_LINES = [
     "IP-CIDR6,::1/128,no-resolve",
     "IP-CIDR6,fc00::/7,no-resolve",
     "IP-CIDR6,fe80::/10,no-resolve",
+    # iOS connectivity/NTP compatibility & verified domestic CN gaming update/download domains
+    "DOMAIN,captive.apple.com",
+    "DOMAIN,time.apple.com",
+    "DOMAIN,dcn01.ps5.update.playstation.net",
+    "DOMAIN-SUFFIX,csgo.wmsj.cn",
+    "DOMAIN-SUFFIX,dota2.wmsj.cn",
+    "DOMAIN-SUFFIX,wmsjsteam.com",
 ]
+
+# Local LAN & router domains resolved via system DNS (avoids sending private hostnames to public 223.5.5.5)
+LAN_SYSTEM_DNS_HOSTS = (
+    "captive.apple.com",
+    "time.apple.com",
+    "miwifi.com",
+    "tplogin.cn",
+    "router.asus.com",
+    "*.lan",
+    "*.home.arpa",
+    "*.internal",
+    "*.localdomain",
+)
 
 # Verified domestic Microsoft update & Office CDN domains ONLY (shared infra msecnd.net / s-msedge.net intentionally omitted)
 MICROSOFT_CN_CORE_DOMAINS = [
@@ -84,7 +104,7 @@ MICROSOFT_CN_CORE_DOMAINS = [
     "cn.bing.com",
 ]
 
-# Guaranteed core overseas priority rules (aligns with Windows Auto-v4.5 OVERSEAS_CORE_SUPPLEMENT_DOMAINS + Steam CM)
+# Guaranteed core overseas priority rules (100% aligned with Windows Auto-v4.6 OVERSEAS_CORE_SUPPLEMENT_DOMAINS)
 OVERSEAS_PRIORITY_INLINE_RULES = [
     "DOMAIN-SUFFIX,google.cn",
     "DOMAIN-SUFFIX,g.cn",
@@ -96,6 +116,8 @@ OVERSEAS_PRIORITY_INLINE_RULES = [
     "DOMAIN-SUFFIX,capcutcdn-us.com",
     "DOMAIN-SUFFIX,capcutstatic.com",
     "DOMAIN-SUFFIX,tiktokmusic.app",
+    "DOMAIN-SUFFIX,byteglb.com",
+    "DOMAIN-SUFFIX,byteoversea.net",
     "DOMAIN,openai-api.arkoselabs.com",
     "DOMAIN-SUFFIX,grokcli.io",
     "DOMAIN-SUFFIX,grokusercontent.com",
@@ -108,6 +130,41 @@ OVERSEAS_PRIORITY_INLINE_RULES = [
     "DOMAIN-SUFFIX,qoder.com",
     "DOMAIN-SUFFIX,lovart.ai",
     "DOMAIN-SUFFIX,cm.steampowered.com",
+    # CN-blocked & pure-international services shadowed by upstream China.list
+    "DOMAIN-SUFFIX,pikpak.me",
+    "DOMAIN-SUFFIX,pikpakdrive.com",
+    "DOMAIN-SUFFIX,sci-hub.ee",
+    "DOMAIN-SUFFIX,picacgp.com",
+    "DOMAIN-SUFFIX,binancezh.kim",
+    "DOMAIN-SUFFIX,binancezh.link",
+    "DOMAIN-SUFFIX,oklink.com",
+    "DOMAIN-SUFFIX,hotcoin.com",
+    "DOMAIN-SUFFIX,hoyoverse.com",
+    "DOMAIN-SUFFIX,genshinimpact.com",
+    "DOMAIN-SUFFIX,honkaistarrail.com",
+    "DOMAIN-SUFFIX,honkaiimpact3.com",
+    "DOMAIN-SUFFIX,zenlesszonezero.com",
+    "DOMAIN-SUFFIX,yostar.net",
+    "DOMAIN-SUFFIX,alibabacloud.com",
+    "DOMAIN-SUFFIX,futunn.com",
+    "DOMAIN-SUFFIX,moomoo.com",
+    "DOMAIN-SUFFIX,tigerbrokers.com",
+    "DOMAIN-SUFFIX,lbkrs.com",
+    "DOMAIN-SUFFIX,gryphline.net",
+    "DOMAIN-SUFFIX,skport.com",
+    "DOMAIN-SUFFIX,easebar.com",
+    "DOMAIN-SUFFIX,rumt-us.com",
+    "DOMAIN-SUFFIX,tebex.io",
+    "DOMAIN-SUFFIX,ae-rus.net",
+    # High-value tech/academic overseas portals previously masked by upstream China.list
+    "DOMAIN-SUFFIX,oracle.com",
+    "DOMAIN-SUFFIX,jetbrains.com",
+    "DOMAIN-SUFFIX,amd.com",
+    "DOMAIN-SUFFIX,ieee.org",
+    "DOMAIN-SUFFIX,springer.com",
+    "DOMAIN-SUFFIX,nature.com",
+    "DOMAIN-SUFFIX,sciencedirect.com",
+    "DOMAIN-SUFFIX,worldbank.org",
 ]
 
 DOMESTIC_CDN_GUARD_DOMAINS = [
@@ -158,6 +215,8 @@ DOMESTIC_CDN_GUARD_DOMAINS = [
 FOREIGN_AD_CORE_DOMAINS = (
     "doubleclick.net",
     "doubleclick-cn.net",
+    "doubleclick.cn",
+    "googleadsserving.cn",
     "googlesyndication.com",
     "googleadservices.com",
     "adservice.google.com",
@@ -220,7 +279,7 @@ STRICT_CN_AD_FALLBACK_EXACT = (
     "mobads.baidu.com",
 )
 
-# Hard allowlist (100% synced with v2ray-rules-auto Auto-v4.5)
+# Hard allowlist (100% synced with v2ray-rules-auto Auto-v4.6)
 ADBLOCK_PROTECTED_EXACT = {
     "img2.360buyimg.com",
     "mapi.m.jd.com",
@@ -230,8 +289,6 @@ ADBLOCK_PROTECTED_EXACT = {
     "baichuan-sdk.taobao.com",
     "baichuan-sdk.alicdn.com",
     "gvideo.qpic.cn",
-    "adjust.cn",
-    "adjust.com",
     "business-api.tiktok.com",
     "ads-api.twitter.com",
     "api-adservices.apple.com",
@@ -242,7 +299,38 @@ ADBLOCK_PROTECTED_EXACT = {
     "www.google-analytics.com",
     "google-analytics.com",
     "app-measurement.com",
+    # Verified functional endpoints present in upstream AWAvenue Only.Ads that break core app features if blocked
+    "statics.woozooo.com",
+    "heads-fa.spotify.com",
+    "heads-ak.spotify.com.edgesuite.net",
+    "video.dispatch.tc.qq.com",
+    "vlive.qqvideo.tc.qq.com",
+    "api5-normal-quic-lf.ixigua.com",
+    "search.ixigua.com",
+    "search3-search.ixigua.com",
+    "search5-search-hl.ixigua.com",
+    "search5-search.ixigua.com",
+    "cdn.hpplay.com.cn",
+    "conf.hpplay.cn",
+    "gslb.hpplay.cn",
+    "hpplay.cdn.cibn.cc",
+    "image.hpplay.cn",
+    "sdkauth.hpplay.cn",
+    "sl.hpplay.cn",
+    "tvapp.hpplay.cn",
+    "vipauth.hpplay.cn",
+    "vipgslb.hpplay.cn",
+    "api.installer.xiaomi.com",
+    "service.vmos.cn",
+    "live-api.hktvmall.com",
+    "weather-community-drcn.weather.dbankcloud.cn",
+    "pay.sboot.cn",
 }
+
+ADBLOCK_PROTECTED_SUFFIXES = (
+    "adjust.cn",
+    "adjust.com",
+)
 
 ADBLOCK_PROTECTED_SUBSTRINGS = (
     "360buyimg",
@@ -278,8 +366,57 @@ CHINA_LIST_FORCE_STRIP = {
     "1drv.ms",
     "microsoftonline.com",
     "xbox.com",
+    "xboxlive.com",
+    "aka.ms",
+    "outlook.com",
+    "hotmail.com",
+    "office.com",
+    "office365.com",
+    "office.net",
+    "sharepoint.com",
+    "onenote.net",
+    "msauth.net",
+    "visualstudio.com",
+    "windows.com",
+    "windows.net",
+    "oracle.com",
+    "jetbrains.com",
+    "amd.com",
+    "ieee.org",
+    "springer.com",
+    "nature.com",
+    "sciencedirect.com",
+    "worldbank.org",
     "msecnd.net",
     "s-msedge.net",
+    "akadns.net",
+    "pikpak.me",
+    "pikpakdrive.com",
+    "sci-hub.ee",
+    "picacgp.com",
+    "binancezh.kim",
+    "binancezh.link",
+    "oklink.com",
+    "hotcoin.com",
+    "hoyoverse.com",
+    "genshinimpact.com",
+    "honkaistarrail.com",
+    "honkaiimpact3.com",
+    "zenlesszonezero.com",
+    "yostar.net",
+    "alibabacloud.com",
+    "futunn.com",
+    "moomoo.com",
+    "tigerbrokers.com",
+    "lbkrs.com",
+    "byteglb.com",
+    "byteoversea.net",
+    "gryphline.net",
+    "skport.com",
+    "easebar.com",
+    "rumt-us.com",
+    "tebex.io",
+    "ae-rus.net",
     "avail.googleflights.net",
     "firebase-settings.crashlytics.com",
     "clickserve.cc-dt.com",
@@ -290,6 +427,7 @@ CHINA_LIST_FORCE_STRIP = {
 
 PROXY_SUPPLEMENT_FORCE_STRIP = {
     "edgesuite.net",
+    "akadns.net",
     "amazonaws.com",
     "amazonaws.com.cn",
     "amazonaws.cn",
@@ -363,9 +501,53 @@ POST_ADBLOCK_OVERSEAS_FILES = [
 RULESET_RE = re.compile(r"^RULE-SET,(https://[^,\s]+),([^,\s]+)(?:,.*)?$")
 IP_RULE_RE = re.compile(r"^(IP-CIDR|IP-CIDR6|IP6-CIDR|IP-ASN|GEOIP),", re.I)
 DOMAIN_TOKEN_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$")
+IPV4_LITERAL_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
 IPV4_PREFIX_KW_RE = re.compile(r"^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.$")
 DROP_RULE_TYPES = {"USER-AGENT", "URL-REGEX", "PROCESS-NAME"}
 SKIP_PROXY_DROP = {"www.baidu.com", "www.163.com"}
+
+# Overly broad DOMAIN-KEYWORD / DOMAIN-WILDCARD tokens that hijack unrelated/CN domains
+BROAD_KEYWORDS_GLOBAL_DROP = {
+    "porn",
+    "spotify",
+    "-spotify-",
+    "-spotify-com",
+    "tiktok",
+    "telegram",
+    "twitter",
+    "facebook",
+    "antigravity",
+    "github",
+    "openai",
+    "paypal",
+    "amazon",
+    "jav",
+}
+
+BROAD_WILDCARDS_GLOBAL_DROP = {
+    "apple.*",
+    "iphone.*",
+    "ipad.*",
+    "ipod.*",
+    "imac.*",
+    "macbook.*",
+    "macbookpro.*",
+    "macbookair.*",
+    "ipadair.*",
+    "ipadmini.*",
+    "youtube.*",
+    "youtube.*.*",
+    "amazonaws.*",
+    "amazon.*",
+    "aboutamazon*",
+    "kindle.*",
+    "kindleoasis.*",
+    "windows-*.net",
+}
+
+
+def is_valid_domain_token(val: str) -> bool:
+    return bool(DOMAIN_TOKEN_RE.match(val)) and not bool(IPV4_LITERAL_RE.match(val))
 
 
 def fetch_text(url: str, retries: int = 3) -> str:
@@ -480,7 +662,20 @@ def sanitize_ruleset_lines(fname: str, raw_lines: list[str]) -> tuple[list[str],
             cleaned_noise += 1
             continue
 
+        if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and IPV4_LITERAL_RE.match(val_low):
+            cleaned_noise += 1
+            continue
+
+        if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and val_low in ("akadns.net", "edgesuite.net"):
+            # Strip bare global Akamai CNAME infrastructure suffixes across ALL upstream lists
+            # (exact service subdomains like apple.com.akadns.net remain intact)
+            cleaned_noise += 1
+            continue
+
         if rtype == "DOMAIN-KEYWORD":
+            if val.lower() in BROAD_KEYWORDS_GLOBAL_DROP:
+                cleaned_noise += 1
+                continue
             m_ip = IPV4_PREFIX_KW_RE.match(val)
             if m_ip:
                 octets = [int(m_ip.group(i)) for i in (1, 2, 3)]
@@ -492,6 +687,10 @@ def sanitize_ruleset_lines(fname: str, raw_lines: list[str]) -> tuple[list[str],
                         rule_count += 1
                     patched_ip += 1
                     continue
+
+        if rtype == "DOMAIN-WILDCARD" and val.lower() in BROAD_WILDCARDS_GLOBAL_DROP:
+            cleaned_noise += 1
+            continue
 
         if fname == "China.list":
             if rtype == "DOMAIN-KEYWORD" and val.lower() in ("microsoft", "aliyun", "alicdn", "officecdn", ".tmall.com"):
@@ -513,11 +712,14 @@ def sanitize_ruleset_lines(fname: str, raw_lines: list[str]) -> tuple[list[str],
                 cleaned_noise += 1
                 continue
         elif fname == "Steam.list":
-            # Strip Perfect World China CSGO/Dota2 and domestic Tencent/Quantil/Qiniu Steam China CDN relays
+            # Strip Perfect World China CSGO/Dota2/SteamCN and domestic Quantil/Qiniu Steam China CDN relays
             if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and (
                 val_low in (
                     "csgo.com.cn",
                     "dota2.com.cn",
+                    "csgo.wmsj.cn",
+                    "dota2.wmsj.cn",
+                    "wmsjsteam.com",
                     "steam.apac.qtlglb.com",
                     "steam.eca.qtlglb.com",
                     "steam.naeu.qtlglb.com",
@@ -548,6 +750,10 @@ def sanitize_ruleset_lines(fname: str, raw_lines: list[str]) -> tuple[list[str],
                 continue
         elif fname == "AI.list":
             if rtype == "DOMAIN-KEYWORD" and val.lower() == "openai":
+                cleaned_noise += 1
+                continue
+            if rtype == "IP-ASN" and val == "20473":
+                # Strip entire Vultr cloud ASN (20473) to prevent hijacking unrelated Vultr-hosted services
                 cleaned_noise += 1
                 continue
             if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and val_low in (
@@ -588,6 +794,10 @@ def sanitize_ruleset_lines(fname: str, raw_lines: list[str]) -> tuple[list[str],
                 cleaned_noise += 1
                 continue
         elif fname == "Netflix.list":
+            # Strip bulk public-cloud (AWS/GCP/Akamai) IP-CIDRs while keeping Netflix domains & Netflix ASN
+            if rtype in ("IP-CIDR", "IP-CIDR6", "IP6-CIDR"):
+                cleaned_noise += 1
+                continue
             if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and val_low in (
                 "us-west-2.amazonaws.com",
                 "onetrust.com",
@@ -615,8 +825,10 @@ def sanitize_ruleset_lines(fname: str, raw_lines: list[str]) -> tuple[list[str],
                 cleaned_noise += 1
                 continue
         elif fname == "Apple.list":
-            # Keep ALL Apple .cn domains (apple.com.cn, icloud.com.cn, apple.cn) PROXY; only strip non-Apple infra
+            # Keep ALL Apple .cn domains (apple.com.cn, icloud.com.cn, apple.cn) PROXY;
+            # strip non-Apple infra AND bare global Akamai suffix akadns.net (exact Apple *.akadns.net stays intact)
             if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and val_low in (
+                "akadns.net",
                 "digicert.com",
                 "digicert.cn",
                 "crashlytics.com",
@@ -808,7 +1020,7 @@ def parse_clash_domain_list(text: str) -> set[str]:
         parts = [p.strip() for p in s.split(",")]
         if len(parts) >= 2 and parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX"):
             d = parts[1].lower().strip(".")
-            if DOMAIN_TOKEN_RE.match(d):
+            if is_valid_domain_token(d):
                 out.add(d)
     return out
 
@@ -824,18 +1036,29 @@ def parse_gfwlist(b64_text: str) -> set[str]:
         s = re.sub(r"^https?://", "", s)
         s = s.lstrip(".")
         host = s.split("/", 1)[0].split(":", 1)[0].lower().strip(".")
-        if "*" in host or not DOMAIN_TOKEN_RE.match(host):
+        if "*" in host or not is_valid_domain_token(host):
             continue
         out.add(host)
     return out
 
 
-def parse_v2fly_file(v2fly_dir: Path, name: str, seen: set[str] | None = None) -> set[str]:
+def parse_v2fly_file(
+    v2fly_dir: Path,
+    name: str,
+    seen: set[tuple[str, bool, str | None]] | None = None,
+    *,
+    exclude_not_cn: bool = False,
+    require_attr: str | None = None,
+) -> set[str]:
+    """Recursively parse v2fly domain-list-community file while preserving @!cn exclusion and @attr filters."""
     if seen is None:
         seen = set()
-    if name in seen:
+    if name in ("cn", "geolocation-cn"):
+        exclude_not_cn = True
+    state_key = (name, exclude_not_cn, require_attr)
+    if state_key in seen:
         return set()
-    seen.add(name)
+    seen.add(state_key)
     fpath = v2fly_dir / name
     if not fpath.is_file():
         return set()
@@ -844,18 +1067,39 @@ def parse_v2fly_file(v2fly_dir: Path, name: str, seen: set[str] | None = None) -
         line = raw.split("#", 1)[0].strip()
         if not line:
             continue
-        if line.startswith("include:"):
-            inc = line.split(":", 1)[1].strip().split()[0]
-            out.update(parse_v2fly_file(v2fly_dir, inc, seen))
+        tokens = line.split()
+        head = tokens[0]
+        attrs = set(tokens[1:])
+        if head.startswith("include:"):
+            inc_spec = head.split(":", 1)[1].strip()
+            inc_attr = require_attr
+            if "@" in inc_spec:
+                inc_name, attr_suffix = inc_spec.split("@", 1)
+                inc_attr = f"@{attr_suffix}"
+            else:
+                inc_name = inc_spec
+            for a in attrs:
+                if a.startswith("@"):
+                    inc_attr = a
+            out.update(
+                parse_v2fly_file(
+                    v2fly_dir,
+                    inc_name,
+                    seen,
+                    exclude_not_cn=exclude_not_cn,
+                    require_attr=inc_attr,
+                )
+            )
             continue
-        token = line.split()[0]
-        if "@!cn" in line and name in ("cn", "geolocation-cn"):
+        if exclude_not_cn and "@!cn" in attrs:
             continue
-        if token.startswith("regexp:") or token.startswith("keyword:"):
+        if require_attr and require_attr not in attrs:
             continue
-        val = token.split(":", 1)[1] if ":" in token else token
+        if head.startswith("regexp:") or head.startswith("keyword:"):
+            continue
+        val = head.split(":", 1)[1] if ":" in head else head
         val = val.lower().strip(".")
-        if DOMAIN_TOKEN_RE.match(val):
+        if is_valid_domain_token(val):
             out.add(val)
     return out
 
@@ -1008,7 +1252,7 @@ def parse_adblock_ruleset_text(text: str) -> tuple[set[str], set[str]]:
             continue
         rtype = parts[0].upper()
         val = parts[1].lower().strip(".")
-        if not DOMAIN_TOKEN_RE.match(val):
+        if not is_valid_domain_token(val):
             continue
         if rtype == "DOMAIN":
             exact.add(val)
@@ -1019,7 +1263,11 @@ def parse_adblock_ruleset_text(text: str) -> tuple[set[str], set[str]]:
 
 def is_protected_from_adblock(domain: str) -> bool:
     d = domain.lower().strip(".")
-    return d in ADBLOCK_PROTECTED_EXACT or any(sub in d for sub in ADBLOCK_PROTECTED_SUBSTRINGS)
+    if d in ADBLOCK_PROTECTED_EXACT:
+        return True
+    if any(d == s or d.endswith("." + s) for s in ADBLOCK_PROTECTED_SUFFIXES):
+        return True
+    return any(sub in d for sub in ADBLOCK_PROTECTED_SUBSTRINGS)
 
 
 def build_strict_adblock_rules(
@@ -1027,11 +1275,20 @@ def build_strict_adblock_rules(
     prev_ad_count: int = 0,
 ) -> tuple[list[str], int, bool]:
     """Compile surgical domestic + foreign pure-ad rules with local cache fallback & shrinkage guards."""
-    override_domains: set[str] = set()
+    override_exact: set[str] = set()
+    override_suffix: set[str] = set()
     for line in custom_rules:
         parts = [p.strip() for p in line.split(",")]
-        if len(parts) >= 3 and parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX") and parts[2].upper() in ("DIRECT", "PROXY"):
-            override_domains.add(parts[1].lower().strip("."))
+        if len(parts) >= 3 and parts[2].upper() in ("DIRECT", "PROXY"):
+            rt = parts[0].upper()
+            dom = parts[1].lower().strip(".")
+            if rt == "DOMAIN":
+                override_exact.add(dom)
+            elif rt == "DOMAIN-SUFFIX":
+                override_suffix.add(dom)
+
+    def _is_custom_overridden(d: str) -> bool:
+        return d in override_exact or is_covered(d, set(), override_suffix)
 
     raw_exact: set[str] = set(STRICT_CN_AD_FALLBACK_EXACT)
     raw_suffix: set[str] = set(FOREIGN_AD_CORE_DOMAINS)
@@ -1068,7 +1325,7 @@ def build_strict_adblock_rules(
     protected_dropped = 0
 
     for d in raw_suffix:
-        if d in override_domains:
+        if _is_custom_overridden(d):
             continue
         if is_protected_from_adblock(d):
             protected_dropped += 1
@@ -1079,7 +1336,7 @@ def build_strict_adblock_rules(
     collapsed_suffix_set = set(collapsed_suffix)
 
     for d in raw_exact:
-        if d in override_domains:
+        if _is_custom_overridden(d):
             continue
         if is_protected_from_adblock(d):
             protected_dropped += 1
@@ -1114,7 +1371,8 @@ def _merge_lite_ruleset(
     inline_rules: list[str],
     earlier_exact: set[str],
     earlier_suffix: set[str],
-) -> tuple[list[str], set[str], set[str]]:
+    earlier_other: set[str],
+) -> tuple[list[str], set[str], set[str], set[str]]:
     raw_entries: list[str] = []
     for fpath in source_files:
         if not fpath.is_file():
@@ -1152,9 +1410,12 @@ def _merge_lite_ruleset(
     seen_lines: set[str] = set()
     kept_exact: set[str] = set()
     kept_suffix: set[str] = set()
+    kept_other: set[str] = set()
 
     for rtype, val_low, fixed in parsed_entries:
         if rtype == "DOMAIN-SUFFIX":
+            if IPV4_LITERAL_RE.match(val_low):
+                continue
             if val_low in earlier_suffix or _is_covered_by_strict_parent(val_low, combined_suffix):
                 continue
             norm = f"DOMAIN-SUFFIX,{val_low}"
@@ -1163,6 +1424,8 @@ def _merge_lite_ruleset(
                 out.append(norm)
                 kept_suffix.add(val_low)
         elif rtype == "DOMAIN":
+            if IPV4_LITERAL_RE.match(val_low):
+                continue
             if val_low in earlier_exact or is_covered(val_low, set(), combined_suffix):
                 continue
             norm = f"DOMAIN,{val_low}"
@@ -1171,11 +1434,14 @@ def _merge_lite_ruleset(
                 out.append(norm)
                 kept_exact.add(val_low)
         else:
-            if fixed not in seen_lines:
-                seen_lines.add(fixed)
-                out.append(fixed)
+            key_low = fixed.lower()
+            if key_low in earlier_other or key_low in seen_lines:
+                continue
+            seen_lines.add(key_low)
+            kept_other.add(key_low)
+            out.append(fixed)
 
-    return out, kept_exact, kept_suffix
+    return out, kept_exact, kept_suffix, kept_other
 
 
 def build_lite_rulesets(
@@ -1194,16 +1460,17 @@ def build_lite_rulesets(
                 paths.append(p)
         return paths
 
-    dp_lines, dp_ex, dp_sf = _merge_lite_ruleset(
+    dp_lines, dp_ex, dp_sf, dp_oth = _merge_lite_ruleset(
         source_files=_existing(["Lan.list", "SteamCN.list", "MicrosoftCN.list"]),
         inline_rules=list(PRIVATE_IP_RULESET_LINES),
         earlier_exact=set(),
         earlier_suffix=set(),
+        earlier_other=set(),
     )
     (LITE_RULES_DIR / "DirectPriority.list").write_text(
         "\n".join([
             "# rules/lite/DirectPriority.list — Unified Lite Layer 1 (DIRECT)",
-            "# Contains: Lan + Private/CGNAT IP-CIDR + SteamCN Downloads + MicrosoftCN Exact Office/Update CDN",
+            "# Contains: Lan + Private/CGNAT IP-CIDR + iOS captive/time + SteamCN/PlayStationCN + MicrosoftCN Exact Office/Update CDN",
             f"# Total rules: {len(dp_lines)}",
         ] + dp_lines) + "\n",
         encoding="utf-8",
@@ -1213,34 +1480,36 @@ def build_lite_rulesets(
     (LITE_RULES_DIR / "Reject.list").write_text(
         "\n".join([
             "# rules/lite/Reject.list — Unified Lite Layer 2 (REJECT)",
-            "# Contains: AWAvenue Only.Ads + Core Pure Foreign Ads (0 checkout/payment/deep-link/business-SDK disruption)",
+            "# Contains: AWAvenue Only.Ads + Core Pure Foreign Ads (0 checkout/payment/deep-link/core-app disruption)",
             f"# Total rules: {len(ad_rules)}",
         ] + ad_rules) + "\n",
         encoding="utf-8",
     )
     counts["Reject"] = len(ad_rules)
 
-    pp_lines, pp_ex, pp_sf = _merge_lite_ruleset(
+    pp_lines, pp_ex, pp_sf, pp_oth = _merge_lite_ruleset(
         source_files=_existing(["AppleOverseas.list"] + OVERSEAS_DEDICATED_FILES),
         inline_rules=list(OVERSEAS_PRIORITY_INLINE_RULES),
         earlier_exact=dp_ex,
         earlier_suffix=dp_sf,
+        earlier_other=dp_oth,
     )
     (LITE_RULES_DIR / "ProxyPriority.list").write_text(
         "\n".join([
             "# rules/lite/ProxyPriority.list — Unified Lite Layer 3 (PROXY)",
-            "# Contains: Apple All-Proxy + CapCut/TikTok + Overseas & International AI + GitHub/Streaming/Steam CM",
+            "# Contains: Apple All-Proxy + CapCut/TikTok + Overseas & Intl AI + Blocked/Intl Services + GitHub/Streaming/Steam CM",
             f"# Total rules: {len(pp_lines)}",
         ] + pp_lines) + "\n",
         encoding="utf-8",
     )
     counts["ProxyPriority"] = len(pp_lines)
 
-    cn_lines, cn_ex, cn_sf = _merge_lite_ruleset(
+    cn_lines, cn_ex, cn_sf, cn_oth = _merge_lite_ruleset(
         source_files=_existing(DOMESTIC_ECOSYSTEM_FILES + extra_direct),
         inline_rules=[],
         earlier_exact=dp_ex | pp_ex,
         earlier_suffix=dp_sf | pp_sf,
+        earlier_other=dp_oth | pp_oth,
     )
     (LITE_RULES_DIR / "China.list").write_text(
         "\n".join([
@@ -1252,16 +1521,17 @@ def build_lite_rulesets(
     )
     counts["China"] = len(cn_lines)
 
-    gl_lines, _, _ = _merge_lite_ruleset(
+    gl_lines, _, _, _ = _merge_lite_ruleset(
         source_files=_existing(POST_ADBLOCK_OVERSEAS_FILES + extra_proxy),
         inline_rules=[],
         earlier_exact=dp_ex | pp_ex | cn_ex,
         earlier_suffix=dp_sf | pp_sf | cn_sf,
+        earlier_other=dp_oth | pp_oth | cn_oth,
     )
     (LITE_RULES_DIR / "Global.list").write_text(
         "\n".join([
             "# rules/lite/Global.list — Unified Lite Layer 5 (PROXY)",
-            "# Contains: Google + Microsoft + Game + Global + SupplementProxy (deduplicated complement)",
+            "# Contains: Google + Microsoft + Game + Global + SupplementProxy (fully deduplicated complement)",
             f"# Total rules: {len(gl_lines)}",
         ] + gl_lines) + "\n",
         encoding="utf-8",
@@ -1294,12 +1564,13 @@ def patch_general_section(lines: list[str]) -> list[str]:
         "fallback-dns-server": PROXY_FALLBACK_DOH,
         "dns-fallback-system": "false",
         "dns-direct-system": "false",
-        "allow-dns-all": "false",
         "allow-dns-svcb": "false",
+        "hijack-dns": "8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53",
         "block-quic": "all-proxy",
         "ipv6": "false",
         "prefer-ipv6": "false",
     }
+    drop_keys = {"allow-dns-all"}
     for raw in lines:
         s = raw.strip()
         if not s or s.startswith("#") or s.startswith(";"):
@@ -1309,10 +1580,13 @@ def patch_general_section(lines: list[str]) -> list[str]:
             k, v = s.split("=", 1)
             key = k.strip().lower()
             val = v.strip()
+            if key in drop_keys:
+                continue
             if key == "skip-proxy":
                 items = [it.strip() for it in val.split(",") if it.strip() and it.strip().lower() not in SKIP_PROXY_DROP]
-                if "100.64.0.0/10" not in items:
-                    items.append("100.64.0.0/10")
+                for add_it in ("100.64.0.0/10", *LAN_SYSTEM_DNS_HOSTS):
+                    if add_it not in items:
+                        items.append(add_it)
                 out.append(f"{k.strip()} = {','.join(items)}")
                 seen_keys.add(key)
                 continue
@@ -1331,7 +1605,7 @@ def patch_general_section(lines: list[str]) -> list[str]:
     missing = [k for k in overrides if k not in seen_keys]
     if missing:
         out.append("")
-        out.append("# [Auto v4.4 DNS Leak-Prevention & Pure-IP DoH Patch]")
+        out.append("# [Auto v4.5 DNS Leak-Prevention & Pure-IP DoH Patch]")
         for k in missing:
             out.append(f"{k} = {overrides[k]}")
     return out
@@ -1344,12 +1618,16 @@ def patch_host_section(lines: list[str]) -> list[str]:
         if low.startswith("*.apple.com") or low.startswith("*.icloud.com"):
             continue
         out.append(raw)
-    joined = "\n".join(out)
-    if "captive.apple.com" not in joined:
-        out.append("captive.apple.com = server:system")
-    if "time.apple.com" not in joined:
-        out.append("time.apple.com = server:system")
-    if "localhost" not in joined:
+    existing_keys = {
+        raw.split("=", 1)[0].strip().lower()
+        for raw in out
+        if "=" in raw and not raw.strip().startswith(("#", ";"))
+    }
+    for host in LAN_SYSTEM_DNS_HOSTS:
+        if host.lower() not in existing_keys:
+            out.append(f"{host} = server:system")
+            existing_keys.add(host.lower())
+    if "localhost" not in existing_keys:
         out.append("localhost = 127.0.0.1")
     return out
 
@@ -1358,13 +1636,13 @@ def build_unified_config(upstream_text: str, custom_rules: list[str]) -> str:
     sections = split_sections(upstream_text)
     header = [
         "# ============================================================",
-        "# shadowrocket-rules-auto (v4.4 Unified) — 唯一极简五表智能分流（国内外精准去广告）",
+        "# shadowrocket-rules-auto (v4.5 Unified) — 唯一极简五表智能分流（国内外精准去广告）",
         "# Generated automatically by GitHub Actions (Do NOT edit manually)",
         "# Architecture: 5 merged Lite tables, 0 policy groups, 0 background speed-test",
-        "# Policy: LAN/SteamCN-Downloads/MicrosoftCN-Exact/CN + GEOIP,CN -> DIRECT | Overseas + Apple + Unknown -> PROXY",
-        "# DNS: Ali/Tencent UDP+DoH for CN/nodes, pure-IP #proxy DoH for remote/fallback",
-        "# AdBlock: surgical domestic + foreign pure-ad rules (0 checkout/payment/deep-link/business-SDK disruption)",
-        "# Apple: ALL Apple servers -> PROXY (only captive.apple.com & time.apple.com kept system for iOS connectivity/NTP)",
+        "# Policy: LAN/SteamCN/PlayStationCN/MicrosoftCN-Exact/CN + GEOIP,CN -> DIRECT | Overseas + Apple + Unknown -> PROXY",
+        "# DNS: Ali/Tencent UDP+DoH for CN/nodes, pure-IP #proxy DoH for remote/fallback, system DNS for LAN/routers",
+        "# AdBlock: surgical domestic + foreign pure-ad rules (0 checkout/payment/deep-link/core-app disruption)",
+        "# Apple: ALL Apple servers -> PROXY (captive.apple.com & time.apple.com kept system/DIRECT for iOS connectivity/NTP)",
         "# ============================================================",
     ]
     rule_lines: list[str] = []
@@ -1484,7 +1762,23 @@ def main() -> None:
     rendered = build_unified_config(lazy_text, custom_rules)
     (ROOT / "lazy-dns-ad.conf").write_text(rendered, encoding="utf-8")
     print(f"[OK] Wrote unified lazy-dns-ad.conf ({len(rendered.splitlines())} lines, {len(rendered.encode('utf-8')) / 1024:.1f}KB)")
-    generate_qrcode("lazy-dns-ad.conf")
+
+    # Compute deterministic fingerprint across lazy-dns-ad.conf and all 5 rules/lite/*.list tables
+    fp_hasher = hashlib.sha256()
+    for fp_path in [
+        ROOT / "lazy-dns-ad.conf",
+        LITE_RULES_DIR / "DirectPriority.list",
+        LITE_RULES_DIR / "Reject.list",
+        LITE_RULES_DIR / "ProxyPriority.list",
+        LITE_RULES_DIR / "China.list",
+        LITE_RULES_DIR / "Global.list",
+    ]:
+        fp_hasher.update(fp_path.read_bytes())
+    content_fingerprint = fp_hasher.hexdigest()
+
+    qr_path = QR_DIR / "lazy-dns-ad.png"
+    if not qr_path.is_file():
+        generate_qrcode("lazy-dns-ad.conf")
 
     now_dt = datetime.now(timezone.utc)
     now_utc = now_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -1498,16 +1792,23 @@ def main() -> None:
         except Exception:
             return 0.0
 
-    def _track_single(is_fb: bool, ok_key: str, streak_key: str) -> tuple[str, int, float]:
+    def _track_single(is_fb: bool, fail_key: str, ok_key: str, streak_key: str) -> tuple[str | None, str, int, float]:
         if is_fb:
+            first_fail = prev_data.get(fail_key) or now_utc
             last_ok = prev_data.get(ok_key) or prev_data.get("built_at_utc") or now_utc
             streak = int(prev_data.get(streak_key, 0)) + 1
-            return last_ok, streak, _hours_since(last_ok)
-        return now_utc, 0, 0.0
+            return first_fail, last_ok, streak, _hours_since(first_fail)
+        return None, now_utc, 0, 0.0
 
-    last_ok_utc, fallback_streak, fallback_age_hours = _track_single(lazy_fallback, "last_success_at", "consecutive_failures")
-    ms_last_ok, ms_streak, ms_fb_hours = _track_single(ms_cn_fallback, "microsoft_cn_last_ok_utc", "microsoft_cn_consecutive_failures")
-    ad_last_ok, ad_streak, ad_fb_hours = _track_single(ad_fallback, "adblock_last_ok_utc", "adblock_consecutive_failures")
+    lazy_first_fail, last_ok_utc, fallback_streak, fallback_age_hours = _track_single(
+        lazy_fallback, "first_failure_at", "last_success_at", "consecutive_failures"
+    )
+    ms_first_fail, ms_last_ok, ms_streak, ms_fb_hours = _track_single(
+        ms_cn_fallback, "microsoft_cn_first_failure_at", "microsoft_cn_last_ok_utc", "microsoft_cn_consecutive_failures"
+    )
+    ad_first_fail, ad_last_ok, ad_streak, ad_fb_hours = _track_single(
+        ad_fallback, "adblock_first_failure_at", "adblock_last_ok_utc", "adblock_consecutive_failures"
+    )
 
     prev_file_fb = prev_data.get("mirrored_fallback_files") or {}
     mirrored_fallback_files: dict[str, dict] = {}
@@ -1534,39 +1835,58 @@ def main() -> None:
             "last_success_count": int(prev_rec.get("last_success_count", st.get("count", 0))),
         }
 
-    manifest = {
-        "schema_version": 7,
-        "built_at_utc": now_utc,
-        "edition": "unified-single-rule-v4.4",
-        "adblock_scope": "domestic-and-foreign-strict-pure-ads",
-        "upstream_lazy_status": "fallback" if lazy_fallback else "ok",
-        "last_success_at": last_ok_utc,
-        "consecutive_failures": fallback_streak,
-        "fallback_age_hours": fallback_age_hours,
-        "adblock_status": "fallback" if ad_fallback else "ok",
-        "adblock_last_ok_utc": ad_last_ok,
-        "adblock_consecutive_failures": ad_streak,
-        "adblock_fallback_age_hours": ad_fb_hours,
-        "microsoft_cn_status": "fallback" if ms_cn_fallback else "ok",
-        "microsoft_cn_last_ok_utc": ms_last_ok,
-        "microsoft_cn_consecutive_failures": ms_streak,
-        "microsoft_cn_fallback_age_hours": ms_fb_hours,
-        "microsoft_cn_rules": len(ms_cn_lines),
-        "mirrored_fallback_count": len(mirrored_fallback_files),
-        "mirrored_fallback_files": mirrored_fallback_files,
-        "supplement_fallback_count": len(supplement_fallback_files),
-        "supplement_fallback_files": supplement_fallback_files,
-        "mirrored_rulesets": len(mirror_stats),
-        "lite_ruleset_counts": lite_counts,
-        "supplement_direct": n_dir,
-        "supplement_proxy": n_prx,
-        "adblock_rules": len(ad_rules),
-        "protected_business_stripped": protected_dropped,
-        "custom_rules": len(custom_rules),
-        "outputs": ["lazy-dns-ad.conf"],
-    }
-    (ROOT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print("[DONE] Build v4.4 Unified Lite completed successfully.")
+    any_fallback = bool(
+        lazy_fallback or ad_fallback or ms_cn_fallback or mirrored_fallback_files or supplement_fallback_files
+    )
+    prev_all_clean = (
+        prev_data.get("schema_version") == 8
+        and prev_data.get("upstream_lazy_status") == "ok"
+        and prev_data.get("adblock_status") == "ok"
+        and prev_data.get("microsoft_cn_status") == "ok"
+        and int(prev_data.get("mirrored_fallback_count", 0)) == 0
+        and int(prev_data.get("supplement_fallback_count", 0)) == 0
+    )
+
+    if not any_fallback and prev_all_clean and prev_data.get("content_fingerprint") == content_fingerprint:
+        print("[OK] All upstreams healthy & output fingerprint unchanged; keeping manifest.json untouched (0 no-op commits).")
+    else:
+        manifest = {
+            "schema_version": 8,
+            "built_at_utc": now_utc,
+            "edition": "unified-single-rule-v4.5",
+            "content_fingerprint": content_fingerprint,
+            "adblock_scope": "domestic-and-foreign-strict-pure-ads",
+            "upstream_lazy_status": "fallback" if lazy_fallback else "ok",
+            "first_failure_at": lazy_first_fail,
+            "last_success_at": last_ok_utc,
+            "consecutive_failures": fallback_streak,
+            "fallback_age_hours": fallback_age_hours,
+            "adblock_status": "fallback" if ad_fallback else "ok",
+            "adblock_first_failure_at": ad_first_fail,
+            "adblock_last_ok_utc": ad_last_ok,
+            "adblock_consecutive_failures": ad_streak,
+            "adblock_fallback_age_hours": ad_fb_hours,
+            "microsoft_cn_status": "fallback" if ms_cn_fallback else "ok",
+            "microsoft_cn_first_failure_at": ms_first_fail,
+            "microsoft_cn_last_ok_utc": ms_last_ok,
+            "microsoft_cn_consecutive_failures": ms_streak,
+            "microsoft_cn_fallback_age_hours": ms_fb_hours,
+            "microsoft_cn_rules": len(ms_cn_lines),
+            "mirrored_fallback_count": len(mirrored_fallback_files),
+            "mirrored_fallback_files": mirrored_fallback_files,
+            "supplement_fallback_count": len(supplement_fallback_files),
+            "supplement_fallback_files": supplement_fallback_files,
+            "mirrored_rulesets": len(mirror_stats),
+            "lite_ruleset_counts": lite_counts,
+            "supplement_direct": n_dir,
+            "supplement_proxy": n_prx,
+            "adblock_rules": len(ad_rules),
+            "protected_business_stripped": protected_dropped,
+            "custom_rules": len(custom_rules),
+            "outputs": ["lazy-dns-ad.conf"],
+        }
+        (ROOT / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print("[DONE] Build v4.5 Unified Lite completed successfully.")
 
 
 if __name__ == "__main__":

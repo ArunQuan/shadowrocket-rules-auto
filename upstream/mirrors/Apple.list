@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Apple/Apple.list
-# rules=1590, ip_normalized=4, noise_stripped=27
+# rules=1579, ip_normalized=4, noise_stripped=38
 DOMAIN,notary-submissions-prod.s3-accelerate.amazonaws.com
 DOMAIN,notary-submissions-prod.s3.us-west-2.amazonaws.com
 DOMAIN-SUFFIX,100beatscheap.com
@@ -54,7 +54,6 @@ DOMAIN-SUFFIX,airtunes.com
 DOMAIN-SUFFIX,airtunes.info
 DOMAIN-SUFFIX,airtunes.net
 DOMAIN-SUFFIX,ajtalk.com
-DOMAIN-SUFFIX,akadns.net
 DOMAIN-SUFFIX,albeats.com
 DOMAIN-SUFFIX,alchemysynth.com
 DOMAIN-SUFFIX,annstores.net
@@ -1562,20 +1561,10 @@ DOMAIN-KEYWORD,icloud.com.akadns.net
 DOMAIN-KEYWORD,smp-device
 DOMAIN-KEYWORD,testflight
 DOMAIN-WILDCARD,*-content.icloud.com.cn
-DOMAIN-WILDCARD,apple.*
 DOMAIN-WILDCARD,apple.com.*
 DOMAIN-WILDCARD,appleworldwidedeveloper.*.net
-DOMAIN-WILDCARD,imac.*
 DOMAIN-WILDCARD,init*.push-apple.com.akadns.net
 DOMAIN-WILDCARD,init*.push.apple.com
-DOMAIN-WILDCARD,ipad.*
-DOMAIN-WILDCARD,ipadair.*
-DOMAIN-WILDCARD,ipadmini.*
-DOMAIN-WILDCARD,iphone.*
-DOMAIN-WILDCARD,ipod.*
-DOMAIN-WILDCARD,macbook.*
-DOMAIN-WILDCARD,macbookair.*
-DOMAIN-WILDCARD,macbookpro.*
 IP-CIDR,17.0.0.0/8,no-resolve
 IP-CIDR,63.92.224.0/19,no-resolve
 IP-CIDR,65.199.22.0/23,no-resolve

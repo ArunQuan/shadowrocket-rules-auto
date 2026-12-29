@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Strict post-build audit for v4.4 Unified Shadowrocket config (single config lazy-dns-ad.conf + 5 Lite tables).
+"""Strict post-build audit for v4.5 Unified Shadowrocket config (single config lazy-dns-ad.conf + 5 Lite tables).
 
 Audits:
   - Single-config hygiene: exactly 5 policy-free rules/lite/*.list tables, 0 policy groups, 0 speed-test
-  - Zero overly-broad DOMAIN-KEYWORD / DOMAIN-WILDCARD / shared CDN / misclassified CN business leaks
-  - Shared canonical core business expectations (scripts/core_expectations.json) + boundary/synthetic tests
-  - Full 100% pure-ad regression + protected e-commerce/payment/deep-link/business-SDK allowlist
+  - Zero overly-broad DOMAIN-KEYWORD / DOMAIN-WILDCARD / bare akadns.net / bare IPv4 domains / Vultr ASN / cross-layer duplicates
+  - Shared canonical core business expectations (scripts/core_expectations.json) + boundary/synthetic/LAN-DNS tests
+  - Full 100% pure-ad regression + protected e-commerce/payment/deep-link/core-app allowlist
   - Real UTC 168h fallback health window across ALL 5 upstream categories:
     lazy.conf, AWAvenue adblock, Sukka MicrosoftCN, per-file mirrors, and per-source supplements
 """
@@ -60,9 +60,26 @@ FORBIDDEN_PROTECTED_REJECTS = (
     "kwimgs.com",
     "adjust.cn",
     "adjust.com",
+    "analytics.adjust.cn",
     "business-api.tiktok.com",
     "ads-api.twitter.com",
     "api-adservices.apple.com",
+    "statics.woozooo.com",
+    "heads-fa.spotify.com",
+    "heads-ak.spotify.com.edgesuite.net",
+    "video.dispatch.tc.qq.com",
+    "vlive.qqvideo.tc.qq.com",
+    "search.ixigua.com",
+    "conf.hpplay.cn",
+    "gslb.hpplay.cn",
+    "vipauth.hpplay.cn",
+    "sdkauth.hpplay.cn",
+    "tvapp.hpplay.cn",
+    "api.installer.xiaomi.com",
+    "service.vmos.cn",
+    "live-api.hktvmall.com",
+    "weather-community-drcn.weather.dbankcloud.cn",
+    "pay.sboot.cn",
     "static.cloudflareinsights.com",
     "collector.github.com",
     "googletagmanager.com",
@@ -73,6 +90,8 @@ FORBIDDEN_PROTECTED_REJECTS = (
 
 REQUIRED_STRICT_REJECTS = (
     "doubleclick.net",
+    "doubleclick.cn",
+    "googleadsserving.cn",
     "googlesyndication.com",
     "googleadservices.com",
     "taboola.com",
@@ -80,6 +99,8 @@ REQUIRED_STRICT_REJECTS = (
     "ad.12306.cn",
     "ad.qq.com",
     "c2.gdt.qq.com",
+    "wxsnsad.tc.qq.com",
+    "adeng.hpplay.cn",
     "ads-img-al.xhscdn.com",
     "pos.baidu.com",
     "ad.iot.360.cn",
@@ -95,20 +116,35 @@ FORBIDDEN_BROAD_RULES = (
     "domain-keyword,.tmall.com",
     "domain-keyword,jav",
     "domain-keyword,amazon",
+    "domain-keyword,porn",
+    "domain-keyword,spotify",
+    "domain-keyword,-spotify-",
+    "domain-keyword,-spotify-com",
+    "domain-keyword,tiktok",
+    "domain-keyword,telegram",
+    "domain-keyword,twitter",
+    "domain-keyword,facebook",
+    "domain-keyword,antigravity",
     "domain-wildcard,windows-*.net",
     "domain-wildcard,amazonaws.*",
     "domain-wildcard,amazon.*",
+    "domain-wildcard,apple.*",
+    "domain-wildcard,iphone.*",
+    "domain-wildcard,youtube.*",
+    "domain-suffix,akadns.net",
     "domain-suffix,us-west-2.amazonaws.com",
     "domain-suffix,execute-api.us-east-1.amazonaws.com",
     "domain-suffix,execute-api.ap-southeast-1.amazonaws.com",
     "domain-suffix,s3-ap-southeast-1.amazonaws.com",
     "domain-suffix,edgesuite.net",
+    "ip-asn,20473,no-resolve",
 )
 
 RULESET_RE = re.compile(r"^RULE-SET,(https://[^,\s]+),([^,\s]+)")
 IP_RULE_RE = re.compile(r"^(IP-CIDR|IP-CIDR6|IP6-CIDR|IP-ASN|GEOIP),", re.I)
 FORBIDDEN_NOISE_RE = re.compile(r"^(USER-AGENT|URL-REGEX|PROCESS-NAME),", re.I)
 IPV4_KW_RE = re.compile(r"^DOMAIN-KEYWORD,\d{1,3}\.\d{1,3}\.\d{1,3}\.$", re.I)
+IPV4_LITERAL_RE = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
 FORBIDDEN_POLICIES = {"DIRECT", "PROXY", "REJECT"}
 
 
@@ -133,6 +169,8 @@ def check_ruleset_file(path: Path) -> list[str]:
         parts = [p.strip() for p in s.split("#", 1)[0].split(",")]
         if len(parts) < 2:
             raise AssertionError(f"Malformed rule in {path.name}:{idx}: {s}")
+        if parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX") and IPV4_LITERAL_RE.match(parts[1].strip()):
+            raise AssertionError(f"Bare IPv4 literal encoded as domain rule in {path.name}:{idx}: {s}")
         if len(parts) >= 3 and parts[2].upper() in FORBIDDEN_POLICIES:
             raise AssertionError(f"External RULE-SET must NOT include policy column in {path.name}:{idx}: {s}")
         if s.upper().startswith("IP-CIDR,") and ":" in parts[1]:
@@ -170,9 +208,41 @@ def check_lite_rulesets() -> list[str]:
                     raise AssertionError(f"Reject.list missing required pure-ad domain: {req}")
 
     cn_low = {l.lower() for l in (lite_dir / "China.list").read_text(encoding="utf-8").splitlines()}
-    for bad_cn in ("domain-suffix,xbox.com", "domain-suffix,microsoftonline.com"):
+    for bad_cn in (
+        "domain-suffix,xbox.com",
+        "domain-suffix,xboxlive.com",
+        "domain-suffix,microsoftonline.com",
+        "domain-suffix,outlook.com",
+        "domain-suffix,office.com",
+        "domain-suffix,msauth.net",
+        "domain-suffix,visualstudio.com",
+        "domain-suffix,windows.com",
+        "domain-suffix,windows.net",
+        "domain-suffix,aka.ms",
+        "domain-suffix,oracle.com",
+        "domain-suffix,byteglb.com",
+        "domain-suffix,byteoversea.net",
+        "domain-suffix,gryphline.net",
+        "domain-suffix,easebar.com",
+    ):
         if bad_cn in cn_low:
             raise AssertionError(f"rules/lite/China.list still contains {bad_cn}!")
+
+    # Verify zero cross-layer duplicates of non-domain rules (IP-CIDR / IP-ASN / DOMAIN-KEYWORD / DOMAIN-WILDCARD)
+    seen_non_domain: dict[str, str] = {}
+    for fname in LITE_FILES:
+        if fname == "Reject.list":
+            continue
+        for ln in (lite_dir / fname).read_text(encoding="utf-8").splitlines():
+            s = ln.strip()
+            if not s or s.startswith(("#", ";")):
+                continue
+            rt = s.split(",", 1)[0].strip().upper()
+            if rt not in ("DOMAIN", "DOMAIN-SUFFIX"):
+                k = s.lower()
+                if k in seen_non_domain:
+                    raise AssertionError(f"Duplicate non-domain rule {s} across {seen_non_domain[k]} and {fname}")
+                seen_non_domain[k] = fname
 
     dp_low = {l.lower() for l in (lite_dir / "DirectPriority.list").read_text(encoding="utf-8").splitlines()}
     for bad_dp in (
@@ -223,21 +293,42 @@ def check_unified_config() -> None:
         "fallback-dns-server = https://8.8.8.8/dns-query#proxy,https://1.1.1.1/dns-query#proxy",
         "dns-fallback-system = false",
         "dns-direct-system = false",
-        "allow-dns-all = false",
         "allow-dns-svcb = false",
+        "hijack-dns = 8.8.8.8:53,8.8.4.4:53,1.1.1.1:53,1.0.0.1:53",
         "block-quic = all-proxy",
         "ipv6 = false",
         "100.64.0.0/10",
         "captive.apple.com = server:system",
         "time.apple.com = server:system",
+        "miwifi.com = server:system",
+        "tplogin.cn = server:system",
+        "router.asus.com = server:system",
+        "*.lan = server:system",
+        "*.home.arpa = server:system",
+        "*.internal = server:system",
+        "*.localdomain = server:system",
         "localhost = 127.0.0.1",
         "FINAL,PROXY,force-remote-dns",
     ):
         if snip not in text:
             raise AssertionError(f"{UNIFIED_CONFIG} missing directive: {snip}")
 
+    skip_proxy_lines = [l for l in text.splitlines() if l.strip().lower().startswith("skip-proxy")]
+    if not skip_proxy_lines:
+        raise AssertionError(f"{UNIFIED_CONFIG} missing skip-proxy line")
+    for req_sp in ("time.apple.com", "captive.apple.com", "miwifi.com", "tplogin.cn", "router.asus.com", "*.lan", "*.home.arpa"):
+        if req_sp not in skip_proxy_lines[0]:
+            raise AssertionError(f"{UNIFIED_CONFIG} skip-proxy missing {req_sp}")
+
     active_text = "\n".join(l for l in text.splitlines() if not l.strip().startswith("#") and not l.strip().startswith(";"))
-    for bad in ("*.apple.com = server:system", "*.icloud.com = server:system", "[Proxy Group]", "url-test", "www.baidu.com"):
+    for bad in (
+        "*.apple.com = server:system",
+        "*.icloud.com = server:system",
+        "allow-dns-all = false",
+        "[Proxy Group]",
+        "url-test",
+        "www.baidu.com",
+    ):
         if bad in active_text:
             raise AssertionError(f"{UNIFIED_CONFIG} contains forbidden active directive: {bad}")
 
@@ -444,16 +535,23 @@ def main() -> None:
     shared_cases = [(c["host"], None, policy_map[c["expected"]]) for c in exp_doc["cases"]]
     router.assert_cases(shared_cases, f"shared canonical core expectations ({len(shared_cases)})")
 
-    # 2. Extra Shadowrocket-specific boundary, synthetic anti-keyword, IPv6, and unknown-IP fallback anchors
+    # 2. Extra Shadowrocket-specific boundary, synthetic anti-keyword, iOS system-bypass, IPv6, and unknown-IP fallback anchors
     extra_cases: list[tuple[str, str | None, str]] = [
         ("fc00::1", None, "DIRECT"),
         ("router.asus.com", None, "DIRECT"),
+        ("miwifi.com", None, "DIRECT"),
+        ("tplogin.cn", None, "DIRECT"),
+        ("captive.apple.com", None, "DIRECT"),
+        ("time.apple.com", None, "DIRECT"),
         ("hellogithub.com", None, "DIRECT"),
         ("foo.hellogithub.com", None, "DIRECT"),
         ("githubim.com", None, "DIRECT"),
         ("kkgithub.com", None, "DIRECT"),
         ("github.example.cn", None, "DIRECT"),
         ("api.openai.example.cn", None, "DIRECT"),
+        ("my-spotify-blog.cn", None, "DIRECT"),
+        ("export.sporn.com", "CN", "DIRECT"),
+        ("random-cn-site.akadns.net", "CN", "DIRECT"),
         ("aliyun.example.org", None, "PROXY"),
         ("foo.officecdn.example.org", None, "PROXY"),
         ("windows-abc.net", None, "PROXY"),
@@ -481,7 +579,7 @@ def main() -> None:
 
     check_upstream_health()
     check_shrinkage()
-    print("[ALL PASS] v4.4 Unified (1 config, 5 tables, shared core expectations, 100% ad regression & full 168h upstream guard) passed.")
+    print("[ALL PASS] v4.5 Unified (1 config, 5 tables, shared core expectations, 0 akadns/broad/dup leaks, 100% ad regression & 168h guard) passed.")
 
 
 if __name__ == "__main__":

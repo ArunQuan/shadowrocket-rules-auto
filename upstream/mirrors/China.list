@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/China/China.list
-# rules=108435, ip_normalized=4, noise_stripped=44
+# rules=108394, ip_normalized=4, noise_stripped=85
 DOMAIN,api.blipsandchitz.me
 DOMAIN,end-api.shallow.ink
 DOMAIN,end.shallow.ink
@@ -10072,11 +10072,9 @@ DOMAIN-SUFFIX,ak0.tw
 DOMAIN-SUFFIX,ak005.com
 DOMAIN-SUFFIX,ak1ak1.com
 DOMAIN-SUFFIX,ak47ids.com
-DOMAIN-SUFFIX,aka.ms
 DOMAIN-SUFFIX,aka700.com
 DOMAIN-SUFFIX,aka700.net
 DOMAIN-SUFFIX,aka815.net
-DOMAIN-SUFFIX,akadns.net
 DOMAIN-SUFFIX,akaifa.com
 DOMAIN-SUFFIX,akailibrary.com
 DOMAIN-SUFFIX,akashadata.com
@@ -10187,7 +10185,6 @@ DOMAIN-SUFFIX,alibabacapital.com
 DOMAIN-SUFFIX,alibabachengdun.com
 DOMAIN-SUFFIX,alibabachengdun.net
 DOMAIN-SUFFIX,alibabacloud.co.in
-DOMAIN-SUFFIX,alibabacloud.com
 DOMAIN-SUFFIX,alibabacloud.com.au
 DOMAIN-SUFFIX,alibabacloud.com.hk
 DOMAIN-SUFFIX,alibabacloud.com.my
@@ -10634,7 +10631,6 @@ DOMAIN-SUFFIX,amcarewl.com
 DOMAIN-SUFFIX,amcfortune.com
 DOMAIN-SUFFIX,amchamchina.org
 DOMAIN-SUFFIX,amcvoyages.com
-DOMAIN-SUFFIX,amd.com
 DOMAIN-SUFFIX,amdotibet.com
 DOMAIN-SUFFIX,amec-inc.com
 DOMAIN-SUFFIX,amegroups.org
@@ -14515,8 +14511,6 @@ DOMAIN-SUFFIX,bimige.net
 DOMAIN-SUFFIX,bimiwu.com
 DOMAIN-SUFFIX,bimjoy.com
 DOMAIN-SUFFIX,bimsa.net
-DOMAIN-SUFFIX,binancezh.kim
-DOMAIN-SUFFIX,binancezh.link
 DOMAIN-SUFFIX,binary-semi.com
 DOMAIN-SUFFIX,binaryai.net
 DOMAIN-SUFFIX,binaryai.tech
@@ -28501,7 +28495,6 @@ DOMAIN-SUFFIX,downjoy.com
 DOMAIN-SUFFIX,downke.com
 DOMAIN-SUFFIX,downkr.com
 DOMAIN-SUFFIX,downkuai.com
-DOMAIN-SUFFIX,download.jetbrains.com
 DOMAIN-SUFFIX,download.microsoft.com
 DOMAIN-SUFFIX,download.visualstudio.microsoft.com
 DOMAIN-SUFFIX,downloads.ltd
@@ -34056,7 +34049,6 @@ DOMAIN-SUFFIX,futuesop.com
 DOMAIN-SUFFIX,futufin.com
 DOMAIN-SUFFIX,futuhn.com
 DOMAIN-SUFFIX,futuniuniu.com
-DOMAIN-SUFFIX,futunn.com
 DOMAIN-SUFFIX,future-sh.com
 DOMAIN-SUFFIX,futureengineer.org
 DOMAIN-SUFFIX,futurejuzhen.vip
@@ -35648,7 +35640,6 @@ DOMAIN-SUFFIX,genomeditech.com
 DOMAIN-SUFFIX,genrace.com
 DOMAIN-SUFFIX,genscript.com
 DOMAIN-SUFFIX,gensee.com
-DOMAIN-SUFFIX,genshinimpact.com
 DOMAIN-SUFFIX,genshinimpact.moe
 DOMAIN-SUFFIX,genshuixue.com
 DOMAIN-SUFFIX,genstars.com
@@ -44373,8 +44364,6 @@ DOMAIN-SUFFIX,hongzhoukan.com
 DOMAIN-SUFFIX,hongzhuangyuan.com
 DOMAIN-SUFFIX,hongzhuojituan.com
 DOMAIN-SUFFIX,honhan.ltd
-DOMAIN-SUFFIX,honkaiimpact3.com
-DOMAIN-SUFFIX,honkaistarrail.com
 DOMAIN-SUFFIX,honkonlaser.com
 DOMAIN-SUFFIX,honor.com
 DOMAIN-SUFFIX,honorfair.com
@@ -44508,7 +44497,6 @@ DOMAIN-SUFFIX,hotalk.com
 DOMAIN-SUFFIX,hotata.com
 DOMAIN-SUFFIX,hotborn.com
 DOMAIN-SUFFIX,hotchenghong.com
-DOMAIN-SUFFIX,hotcoin.com
 DOMAIN-SUFFIX,hotdb.com
 DOMAIN-SUFFIX,hoteamsoft.com
 DOMAIN-SUFFIX,hoteastday.com
@@ -44530,7 +44518,6 @@ DOMAIN-SUFFIX,hotkidclub.com
 DOMAIN-SUFFIX,hotking.com
 DOMAIN-SUFFIX,hotlcd.com
 DOMAIN-SUFFIX,hotlinegames-jp.net
-DOMAIN-SUFFIX,hotmail.com
 DOMAIN-SUFFIX,hotnewx.com
 DOMAIN-SUFFIX,hotone.com
 DOMAIN-SUFFIX,hotoneaudio.com
@@ -44615,7 +44602,6 @@ DOMAIN-SUFFIX,hoyi-tech.com
 DOMAIN-SUFFIX,hoyip.com
 DOMAIN-SUFFIX,hoyo.link
 DOMAIN-SUFFIX,hoyoget.com
-DOMAIN-SUFFIX,hoyoverse.com
 DOMAIN-SUFFIX,hozest.com
 DOMAIN-SUFFIX,hozin.com
 DOMAIN-SUFFIX,hozonauto.com
@@ -47945,7 +47931,6 @@ DOMAIN-SUFFIX,ieduchina.com
 DOMAIN-SUFFIX,ieduglobe.com
 DOMAIN-SUFFIX,ieechina.com
 DOMAIN-SUFFIX,ieee-jas.net
-DOMAIN-SUFFIX,ieee.org
 DOMAIN-SUFFIX,ieeepower.com
 DOMAIN-SUFFIX,ieeewifi.com
 DOMAIN-SUFFIX,ieeod0.com
@@ -57519,7 +57504,6 @@ DOMAIN-SUFFIX,lbjn.cc
 DOMAIN-SUFFIX,lbjsfz.com
 DOMAIN-SUFFIX,lbjtjt.com
 DOMAIN-SUFFIX,lbkaiguan.com
-DOMAIN-SUFFIX,lbkrs.com
 DOMAIN-SUFFIX,lbmobi.com
 DOMAIN-SUFFIX,lbrencai.com
 DOMAIN-SUFFIX,lbsdermyy.com
@@ -63970,7 +63954,6 @@ DOMAIN-SUFFIX,moogos.com
 DOMAIN-SUFFIX,mooho.cloud
 DOMAIN-SUFFIX,moojing.com
 DOMAIN-SUFFIX,moolsun.com
-DOMAIN-SUFFIX,moomoo.com
 DOMAIN-SUFFIX,moomooequity.com
 DOMAIN-SUFFIX,moomootrustee.com
 DOMAIN-SUFFIX,moomv.com
@@ -64247,7 +64230,6 @@ DOMAIN-SUFFIX,ms08067.com
 DOMAIN-SUFFIX,ms211.com
 DOMAIN-SUFFIX,ms315.com
 DOMAIN-SUFFIX,msanjia.com
-DOMAIN-SUFFIX,msauth.net
 DOMAIN-SUFFIX,msbank.com
 DOMAIN-SUFFIX,mscbsc.com
 DOMAIN-SUFFIX,mscdntrip.com
@@ -65336,7 +65318,6 @@ DOMAIN-SUFFIX,naturali.io
 DOMAIN-SUFFIX,naturaltfc.com
 DOMAIN-SUFFIX,naturalvision.org
 DOMAIN-SUFFIX,nature-museum.net
-DOMAIN-SUFFIX,nature.com
 DOMAIN-SUFFIX,natywish.com
 DOMAIN-SUFFIX,nauac.com
 DOMAIN-SUFFIX,naupd.com
@@ -67934,9 +67915,6 @@ DOMAIN-SUFFIX,offerpluscn.com
 DOMAIN-SUFFIX,offersloc.com
 DOMAIN-SUFFIX,offerstrack.net
 DOMAIN-SUFFIX,office-cn.net
-DOMAIN-SUFFIX,office.com
-DOMAIN-SUFFIX,office.net
-DOMAIN-SUFFIX,office365.com
 DOMAIN-SUFFIX,office68.com
 DOMAIN-SUFFIX,office8hour.com
 DOMAIN-SUFFIX,officeaid.com
@@ -68061,7 +68039,6 @@ DOMAIN-SUFFIX,okk123.com
 DOMAIN-SUFFIX,okki.com
 DOMAIN-SUFFIX,okktee.com
 DOMAIN-SUFFIX,oklaapp.com
-DOMAIN-SUFFIX,oklink.com
 DOMAIN-SUFFIX,oklinklink.com
 DOMAIN-SUFFIX,okmao.com
 DOMAIN-SUFFIX,okmart.com
@@ -68211,7 +68188,6 @@ DOMAIN-SUFFIX,onelnk.com
 DOMAIN-SUFFIX,onemtservers.com
 DOMAIN-SUFFIX,onenice.tech
 DOMAIN-SUFFIX,oneniceapp.com
-DOMAIN-SUFFIX,onenote.net
 DOMAIN-SUFFIX,onenoter.com
 DOMAIN-SUFFIX,oneonewrite.com
 DOMAIN-SUFFIX,oneplus.com
@@ -68488,7 +68464,6 @@ DOMAIN-SUFFIX,oqss.com
 DOMAIN-SUFFIX,or-sun.com
 DOMAIN-SUFFIX,oracle-tencent.com
 DOMAIN-SUFFIX,oracle-tencent.net
-DOMAIN-SUFFIX,oracle.com
 DOMAIN-SUFFIX,oraev.com
 DOMAIN-SUFFIX,orafl.com
 DOMAIN-SUFFIX,oralpractice.com
@@ -68800,7 +68775,6 @@ DOMAIN-SUFFIX,outfit7.com
 DOMAIN-SUFFIX,outfit7.net
 DOMAIN-SUFFIX,outlets365.com
 DOMAIN-SUFFIX,outletscn.com
-DOMAIN-SUFFIX,outlook.com
 DOMAIN-SUFFIX,outman.press
 DOMAIN-SUFFIX,outsoo.com
 DOMAIN-SUFFIX,ouvps.com
@@ -69842,7 +69816,6 @@ DOMAIN-SUFFIX,pic21.com
 DOMAIN-SUFFIX,pic315.com
 DOMAIN-SUFFIX,pic3733.com
 DOMAIN-SUFFIX,pic720.com
-DOMAIN-SUFFIX,picacgp.com
 DOMAIN-SUFFIX,picatown.com
 DOMAIN-SUFFIX,picbling.com
 DOMAIN-SUFFIX,picc.com
@@ -69889,8 +69862,6 @@ DOMAIN-SUFFIX,piikee.net
 DOMAIN-SUFFIX,piimg.com
 DOMAIN-SUFFIX,piios.com
 DOMAIN-SUFFIX,pikoplay.com
-DOMAIN-SUFFIX,pikpak.me
-DOMAIN-SUFFIX,pikpakdrive.com
 DOMAIN-SUFFIX,pil0txia.com
 DOMAIN-SUFFIX,pilidns.com
 DOMAIN-SUFFIX,pilifu.com
@@ -76142,7 +76113,6 @@ DOMAIN-SUFFIX,schxzx.com
 DOMAIN-SUFFIX,sci-bioland.com
 DOMAIN-SUFFIX,sci-fifans.net
 DOMAIN-SUFFIX,sci-gz.com
-DOMAIN-SUFFIX,sci-hub.ee
 DOMAIN-SUFFIX,sci-hub.shop
 DOMAIN-SUFFIX,sci-inv.com
 DOMAIN-SUFFIX,sci-it.com
@@ -76155,7 +76125,6 @@ DOMAIN-SUFFIX,scicn.net
 DOMAIN-SUFFIX,sciecure.com
 DOMAIN-SUFFIX,sciedu.org
 DOMAIN-SUFFIX,sciencecity.net
-DOMAIN-SUFFIX,sciencedirect.com
 DOMAIN-SUFFIX,sciencehr.net
 DOMAIN-SUFFIX,sciencep.com
 DOMAIN-SUFFIX,sciengine.com
@@ -77850,7 +77819,6 @@ DOMAIN-SUFFIX,sharejs.com
 DOMAIN-SUFFIX,sharelogis.com
 DOMAIN-SUFFIX,sharemoon.club
 DOMAIN-SUFFIX,shareoneplanet.org
-DOMAIN-SUFFIX,sharepoint.com
 DOMAIN-SUFFIX,sharesdns.com
 DOMAIN-SUFFIX,sharetome.com
 DOMAIN-SUFFIX,sharetrace.com
@@ -81376,7 +81344,6 @@ DOMAIN-SUFFIX,spring4all.com
 DOMAIN-SUFFIX,spring56.com
 DOMAIN-SUFFIX,springairlines.com
 DOMAIN-SUFFIX,springcocoon.com
-DOMAIN-SUFFIX,springer.com
 DOMAIN-SUFFIX,springerlink.com
 DOMAIN-SUFFIX,springpharma.net
 DOMAIN-SUFFIX,springsunday.net
@@ -86039,7 +86006,6 @@ DOMAIN-SUFFIX,tiger-info.com
 DOMAIN-SUFFIX,tiger-motion.com
 DOMAIN-SUFFIX,tiger2doudou.com
 DOMAIN-SUFFIX,tigerbbs.com
-DOMAIN-SUFFIX,tigerbrokers.com
 DOMAIN-SUFFIX,tigerbrokers.net
 DOMAIN-SUFFIX,tigerdns.com
 DOMAIN-SUFFIX,tigeresop.com
@@ -89985,7 +89951,6 @@ DOMAIN-SUFFIX,vistahelmets.com
 DOMAIN-SUFFIX,vistastory.com
 DOMAIN-SUFFIX,visu-autotec.com
 DOMAIN-SUFFIX,visualchina.com
-DOMAIN-SUFFIX,visualstudio.com
 DOMAIN-SUFFIX,visvachina.com
 DOMAIN-SUFFIX,visvie.com
 DOMAIN-SUFFIX,visvn.com
@@ -92833,8 +92798,6 @@ DOMAIN-SUFFIX,windfonts.com
 DOMAIN-SUFFIX,windin.com
 DOMAIN-SUFFIX,windmsn.com
 DOMAIN-SUFFIX,windoor168.com
-DOMAIN-SUFFIX,windows.com
-DOMAIN-SUFFIX,windows.net
 DOMAIN-SUFFIX,windows10.pro
 DOMAIN-SUFFIX,windows10zj.com
 DOMAIN-SUFFIX,windows7en.com
@@ -93520,7 +93483,6 @@ DOMAIN-SUFFIX,world-machining.com
 DOMAIN-SUFFIX,world-pet.org
 DOMAIN-SUFFIX,world68.com
 DOMAIN-SUFFIX,worldbangmai.com
-DOMAIN-SUFFIX,worldbank.org
 DOMAIN-SUFFIX,worldbuy.cc
 DOMAIN-SUFFIX,worldcps.com
 DOMAIN-SUFFIX,worldfcdn.com
@@ -94913,7 +94875,6 @@ DOMAIN-SUFFIX,xbniao.com
 DOMAIN-SUFFIX,xbnj.net
 DOMAIN-SUFFIX,xbongbong.com
 DOMAIN-SUFFIX,xboxfan.com
-DOMAIN-SUFFIX,xboxlive.com
 DOMAIN-SUFFIX,xbpex.com
 DOMAIN-SUFFIX,xbptc.com
 DOMAIN-SUFFIX,xbrl-cn.org
@@ -101550,7 +101511,6 @@ DOMAIN-SUFFIX,york33.com
 DOMAIN-SUFFIX,yorlaw.com
 DOMAIN-SUFFIX,yorui.net
 DOMAIN-SUFFIX,yoseleather.com
-DOMAIN-SUFFIX,yostar.net
 DOMAIN-SUFFIX,yostatic.com
 DOMAIN-SUFFIX,yosulife.com
 DOMAIN-SUFFIX,yot-mt.com
@@ -104223,7 +104183,6 @@ DOMAIN-SUFFIX,zenith-group.net
 DOMAIN-SUFFIX,zenithspace.net
 DOMAIN-SUFFIX,zenixauto.com
 DOMAIN-SUFFIX,zenkungforging.com
-DOMAIN-SUFFIX,zenlesszonezero.com
 DOMAIN-SUFFIX,zenmen.com
 DOMAIN-SUFFIX,zenner-metering.com
 DOMAIN-SUFFIX,zeno-tech.com

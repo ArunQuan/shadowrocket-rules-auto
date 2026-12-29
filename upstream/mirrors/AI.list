@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/AI/AI.list
-# rules=290, ip_normalized=1, noise_stripped=3
+# rules=288, ip_normalized=1, noise_stripped=5
 DOMAIN,aicode.clients.google.com
 DOMAIN,aicode.clients6.google.com
 DOMAIN,aicode.googleapis.com
@@ -284,9 +284,7 @@ DOMAIN-SUFFIX,youmind.ai
 DOMAIN-SUFFIX,youmind.com
 DOMAIN-SUFFIX,youmind.site
 DOMAIN-SUFFIX,zed.dev
-DOMAIN-KEYWORD,antigravity
 IP-CIDR,24.199.123.28/32,no-resolve
 IP-CIDR,64.23.132.171/32,no-resolve
 IP-CIDR,160.79.104.0/21,no-resolve
-IP-ASN,20473,no-resolve
 IP-CIDR6,2607:6bc0::/32,no-resolve
