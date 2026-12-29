@@ -1,6 +1,6 @@
-# rules/lite/DirectPriority.list — Merged Lite Layer 1 (DIRECT)
-# Contains: Lan + Private/CGNAT IP-CIDR + SteamCN + MicrosoftCN
-# Total rules: 215
+# rules/lite/DirectPriority.list — Unified Lite Layer 1 (DIRECT)
+# Contains: Lan + Private/CGNAT IP-CIDR + SteamCN Downloads + MicrosoftCN
+# Total rules: 213
 DOMAIN,asusrouter.com
 DOMAIN,instant.arubanetworks.com
 DOMAIN,local.adguard.org
@@ -149,8 +149,6 @@ DOMAIN,xz.pphimalayanrt.com
 DOMAIN-SUFFIX,cm.steampowered.com
 DOMAIN-SUFFIX,steamchina.com
 DOMAIN-SUFFIX,steamcontent.com
-DOMAIN-SUFFIX,steamserver.net
-DOMAIN-SUFFIX,steamusercontent.com
 DOMAIN-SUFFIX,azuremigrate.download.prss.microsoft.com
 DOMAIN-SUFFIX,azuremigratetest.download.prss.microsoft.com
 DOMAIN-SUFFIX,azurestackhub.download.prss.microsoft.com

@@ -1,4 +1,4 @@
-# rules/lite/Reject.list — Merged Lite Layer 2 (REJECT, optional)
+# rules/lite/Reject.list — Unified Lite Layer 2 (REJECT)
 # Contains: AWAvenue Only.Ads + Core Pure Foreign Ads (0 checkout/payment/CDN false positives)
 # Total rules: 640
 DOMAIN-SUFFIX,1rtb.com

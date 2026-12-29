@@ -1,6 +1,6 @@
-# rules/lite/China.list — Merged Lite Layer 4 (DIRECT)
+# rules/lite/China.list — Unified Lite Layer 4 (DIRECT)
 # Contains: BiliBili/WeChat/DouYin/XiaoHongShu/Baidu/Sina/Zhihu/DouBan/NetEaseMusic/China + SupplementDirect
-# Total rules: 108830
+# Total rules: 108837
 DOMAIN,p-bstarstatic.akamaized.net
 DOMAIN,p.bstarstatic.com
 DOMAIN,upos-bstar-mirrorakam.akamaized.net
@@ -11292,6 +11292,10 @@ DOMAIN-SUFFIX,allptt.com
 DOMAIN-SUFFIX,allrace.com
 DOMAIN-SUFFIX,allred.vip
 DOMAIN-SUFFIX,allsafeip.com
+DOMAIN-SUFFIX,allsaints.group
+DOMAIN-SUFFIX,allsaints.site
+DOMAIN-SUFFIX,allsaints.tv
+DOMAIN-SUFFIX,allsaintsm.com
 DOMAIN-SUFFIX,allsaintsmusic.com
 DOMAIN-SUFFIX,allschool.com
 DOMAIN-SUFFIX,allschoolcdn.com
@@ -12525,6 +12529,9 @@ DOMAIN-SUFFIX,aso100.com
 DOMAIN-SUFFIX,aso114.com
 DOMAIN-SUFFIX,aso120.com
 DOMAIN-SUFFIX,asoasm.com
+DOMAIN-SUFFIX,asofme.com
+DOMAIN-SUFFIX,asofone.com
+DOMAIN-SUFFIX,asofone.xyz
 DOMAIN-SUFFIX,asosde.com
 DOMAIN-SUFFIX,asosoaiid.com
 DOMAIN-SUFFIX,asp168.com
@@ -28978,6 +28985,7 @@ DOMAIN-SUFFIX,doubaijiu.com
 DOMAIN-SUFFIX,doubaninfo.com
 DOMAIN-SUFFIX,doubao-dev.com
 DOMAIN-SUFFIX,doubao.com
+DOMAIN-SUFFIX,doubao.link
 DOMAIN-SUFFIX,doubaoapps.com
 DOMAIN-SUFFIX,doubaocdn.com
 DOMAIN-SUFFIX,doubaozhidao.com
@@ -55664,6 +55672,7 @@ DOMAIN-SUFFIX,kdcloud.com
 DOMAIN-SUFFIX,kdclub.net
 DOMAIN-SUFFIX,kdcnu.com
 DOMAIN-SUFFIX,kdf.ink
+DOMAIN-SUFFIX,kdgalaxy.com
 DOMAIN-SUFFIX,kdgcsoft.com
 DOMAIN-SUFFIX,kdhaf.com
 DOMAIN-SUFFIX,kdhj-edu.net
@@ -72156,6 +72165,7 @@ DOMAIN-SUFFIX,qianwa.com
 DOMAIN-SUFFIX,qianwanku.com
 DOMAIN-SUFFIX,qianwen.com
 DOMAIN-SUFFIX,qianwenai.com
+DOMAIN-SUFFIX,qianwenaiapi.com
 DOMAIN-SUFFIX,qianxiangbank.com
 DOMAIN-SUFFIX,qianxibj.net
 DOMAIN-SUFFIX,qianximiye.com
@@ -85507,6 +85517,7 @@ DOMAIN-SUFFIX,tencentcloudga030.net
 DOMAIN-SUFFIX,tencentcloudipv6.com
 DOMAIN-SUFFIX,tencentcloudlab.com
 DOMAIN-SUFFIX,tencentcloudlive.com
+DOMAIN-SUFFIX,tencentcloudmaas.com
 DOMAIN-SUFFIX,tencentcloudmarket.com
 DOMAIN-SUFFIX,tencentcloudmq.com
 DOMAIN-SUFFIX,tencentcloudns.com
@@ -95255,7 +95266,6 @@ DOMAIN-SUFFIX,xbmiaomu.com
 DOMAIN-SUFFIX,xbniao.com
 DOMAIN-SUFFIX,xbnj.net
 DOMAIN-SUFFIX,xbongbong.com
-DOMAIN-SUFFIX,xbox.com
 DOMAIN-SUFFIX,xboxfan.com
 DOMAIN-SUFFIX,xboxlive.com
 DOMAIN-SUFFIX,xbpex.com
@@ -108729,11 +108739,6 @@ DOMAIN-SUFFIX,zzzyy.com
 DOMAIN-SUFFIX,zzzyyy.com
 DOMAIN-SUFFIX,zzzzaaaa.com
 DOMAIN-SUFFIX,zzzzzz.me
-DOMAIN-KEYWORD,.tmall.com
-DOMAIN-KEYWORD,alicdn
-DOMAIN-KEYWORD,aliyun
-DOMAIN-KEYWORD,officecdn
-DOMAIN-WILDCARD,windows-*.net
 IP-CIDR,1.255.62.0/24,no-resolve
 IP-CIDR,101.32.96.0/20,no-resolve
 IP-CIDR,101.32.118.0/23,no-resolve
@@ -108785,15 +108790,18 @@ DOMAIN-SUFFIX,algocasts.io
 DOMAIN-SUFFIX,alibabacloudsso.com
 DOMAIN-SUFFIX,anker.com
 DOMAIN-SUFFIX,ankersolix.com
+DOMAIN-SUFFIX,baiduyijian.com
 DOMAIN-SUFFIX,biquge.com
 DOMAIN-SUFFIX,byteglb.com
 DOMAIN-SUFFIX,byteoversea.net
+DOMAIN-SUFFIX,cddyjy.com
+DOMAIN-SUFFIX,cgsan.com
 DOMAIN-SUFFIX,chaipip.com
 DOMAIN-SUFFIX,chinaplay.store
 DOMAIN-SUFFIX,cn163.net
 DOMAIN-SUFFIX,cuguplus.com
 DOMAIN-SUFFIX,cuniq.sg
-DOMAIN-SUFFIX,doubao.link
+DOMAIN-SUFFIX,cysuo.com
 DOMAIN-SUFFIX,easebar.com
 DOMAIN-SUFFIX,element-plus.org
 DOMAIN-SUFFIX,eufy.com
@@ -108803,7 +108811,6 @@ DOMAIN-SUFFIX,fantasy.tv
 DOMAIN-SUFFIX,got001.com
 DOMAIN-SUFFIX,gryphline.net
 DOMAIN-SUFFIX,ibytedtos.com
-DOMAIN-SUFFIX,kdgalaxy.com
 DOMAIN-SUFFIX,koyso.com
 DOMAIN-SUFFIX,lancdns.com
 DOMAIN-SUFFIX,letitfly.me

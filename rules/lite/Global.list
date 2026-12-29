@@ -1,6 +1,6 @@
-# rules/lite/Global.list — Merged Lite Layer 5 (PROXY)
+# rules/lite/Global.list — Unified Lite Layer 5 (PROXY)
 # Contains: Google + Microsoft + Game + Global + SupplementProxy (deduplicated complement)
-# Total rules: 26355
+# Total rules: 26354
 DOMAIN-SUFFIX,0emm.com
 DOMAIN-SUFFIX,1e100.net
 DOMAIN-SUFFIX,1ucrs.com
@@ -703,7 +703,6 @@ IP-CIDR,172.110.32.0/21,no-resolve
 IP-CIDR,173.194.0.0/16,no-resolve
 IP-CIDR,216.73.80.0/20,no-resolve
 IP-CIDR6,2620:120:e000::/40,no-resolve
-DOMAIN,vsmarketplacebadge.apphb.com
 DOMAIN-SUFFIX,1drv.com
 DOMAIN-SUFFIX,1drv.ms
 DOMAIN-SUFFIX,a-msedge.net
@@ -1217,6 +1216,7 @@ DOMAIN-SUFFIX,wunderlist.com
 DOMAIN-SUFFIX,xamarin.com
 DOMAIN-SUFFIX,xbox
 DOMAIN-SUFFIX,xbox.co
+DOMAIN-SUFFIX,xbox.com
 DOMAIN-SUFFIX,xbox.eu
 DOMAIN-SUFFIX,xbox.org
 DOMAIN-SUFFIX,xbox360.co
@@ -1239,11 +1239,6 @@ DOMAIN-KEYWORD,1drv
 DOMAIN-KEYWORD,onedrive
 DOMAIN-KEYWORD,skydrive
 DOMAIN-WILDCARD,onedrive.*
-DOMAIN,blizzard.nefficient.co.kr
-DOMAIN,datarouter.apps.netherrealm.com
-DOMAIN,ea.tt.omtrdc.net
-DOMAIN,gog-cdn-lumen.secure2.footprint.net
-DOMAIN,ubisoft.siteintercept.qualtrics.com
 DOMAIN-SUFFIX,2k.com
 DOMAIN-SUFFIX,2kcoretech.online
 DOMAIN-SUFFIX,2kct.onl
@@ -4813,6 +4808,7 @@ DOMAIN-SUFFIX,blinkx.com
 DOMAIN-SUFFIX,blinw.com
 DOMAIN-SUFFIX,blip.tv
 DOMAIN-SUFFIX,blizzak-juken.jp
+DOMAIN-SUFFIX,blizzard.nefficient.co.kr
 DOMAIN-SUFFIX,blockcast.it
 DOMAIN-SUFFIX,blockchain.com
 DOMAIN-SUFFIX,blockchair.com
@@ -6087,6 +6083,7 @@ DOMAIN-SUFFIX,cdig.info
 DOMAIN-SUFFIX,cdjp.org
 DOMAIN-SUFFIX,cdmatech.com
 DOMAIN-SUFFIX,cdn-cookieyes.com
+DOMAIN-SUFFIX,cdn-spotify-experiments.conductrics.com
 DOMAIN-SUFFIX,cdn-terapeak.com
 DOMAIN-SUFFIX,cdn-tinkoff.ru
 DOMAIN-SUFFIX,cdn-vk.net
@@ -7172,6 +7169,7 @@ DOMAIN-SUFFIX,datacloudmy.com
 DOMAIN-SUFFIX,dataframeworks.com
 DOMAIN-SUFFIX,datalabour.com
 DOMAIN-SUFFIX,datalore.io
+DOMAIN-SUFFIX,datarouter.apps.netherrealm.com
 DOMAIN-SUFFIX,datasheets360.com
 DOMAIN-SUFFIX,datawav.club
 DOMAIN-SUFFIX,date2night.xyz
@@ -8206,6 +8204,7 @@ DOMAIN-SUFFIX,e123.hk
 DOMAIN-SUFFIX,e5.sk
 DOMAIN-SUFFIX,e53w.com
 DOMAIN-SUFFIX,e621.net
+DOMAIN-SUFFIX,ea.tt.omtrdc.net
 DOMAIN-SUFFIX,eachpay.com
 DOMAIN-SUFFIX,eachpay.net
 DOMAIN-SUFFIX,eadultgames.com
@@ -8457,7 +8456,6 @@ DOMAIN-SUFFIX,edgecastcdn.net
 DOMAIN-SUFFIX,edgefonts.net
 DOMAIN-SUFFIX,edgekey.net
 DOMAIN-SUFFIX,edgemeplease.com
-DOMAIN-SUFFIX,edgesuite.net
 DOMAIN-SUFFIX,edicypages.com
 DOMAIN-SUFFIX,edigest.hk
 DOMAIN-SUFFIX,edisebay.com
@@ -10531,6 +10529,7 @@ DOMAIN-SUFFIX,gitbook.io
 DOMAIN-SUFFIX,gitbooks.io
 DOMAIN-SUFFIX,gitgud.io
 DOMAIN-SUFFIX,githack.com
+DOMAIN-SUFFIX,github-api.arkoselabs.com
 DOMAIN-SUFFIX,github1s.com
 DOMAIN-SUFFIX,githubmemory.com
 DOMAIN-SUFFIX,gitlab-static.net
@@ -10673,6 +10672,7 @@ DOMAIN-SUFFIX,gofile.me
 DOMAIN-SUFFIX,gofucker.com
 DOMAIN-SUFFIX,gofuckmenow.com
 DOMAIN-SUFFIX,gofundme.com
+DOMAIN-SUFFIX,gog-cdn-lumen.secure2.footprint.net
 DOMAIN-SUFFIX,gogettaxi.org
 DOMAIN-SUFFIX,gogo-load.com
 DOMAIN-SUFFIX,gogoanime.vc
@@ -22803,6 +22803,7 @@ DOMAIN-SUFFIX,uber.com
 DOMAIN-SUFFIX,ubereats.com
 DOMAIN-SUFFIX,uberproxy.net
 DOMAIN-SUFFIX,ubertags.com
+DOMAIN-SUFFIX,ubisoft.siteintercept.qualtrics.com
 DOMAIN-SUFFIX,ublock.org
 DOMAIN-SUFFIX,ubncloud.com
 DOMAIN-SUFFIX,ubnt.com
@@ -24067,6 +24068,7 @@ DOMAIN-SUFFIX,vsco.co
 DOMAIN-SUFFIX,vsemrabota.ru
 DOMAIN-SUFFIX,vsex.in
 DOMAIN-SUFFIX,vsezoo.com
+DOMAIN-SUFFIX,vsmarketplacebadge.apphb.com
 DOMAIN-SUFFIX,vsphere.com
 DOMAIN-SUFFIX,vsphere.net
 DOMAIN-SUFFIX,vtb-direct.com
@@ -26095,7 +26097,6 @@ DOMAIN-SUFFIX,zzux.com
 DOMAIN-SUFFIX,zzycdz.com
 DOMAIN-KEYWORD,1e100
 DOMAIN-KEYWORD,abema
-DOMAIN-KEYWORD,amazon
 DOMAIN-KEYWORD,appledaily
 DOMAIN-KEYWORD,avoddashs
 DOMAIN-KEYWORD,avtb
@@ -26107,8 +26108,6 @@ DOMAIN-KEYWORD,facebook
 DOMAIN-KEYWORD,fbcdn
 DOMAIN-KEYWORD,gmail
 DOMAIN-KEYWORD,instagram
-DOMAIN-KEYWORD,jav
-DOMAIN-KEYWORD,paypal
 DOMAIN-KEYWORD,pinterest
 DOMAIN-KEYWORD,porn
 DOMAIN-KEYWORD,sci-hub

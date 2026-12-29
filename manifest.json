@@ -1,41 +1,32 @@
 {
-  "schema_version": 5,
-  "built_at_utc": "2026-12-29T04:55:22Z",
+  "schema_version": 6,
+  "built_at_utc": "2026-12-29T06:55:17Z",
+  "edition": "unified-single-rule-v4.3",
   "adblock_scope": "domestic-and-foreign-strict-pure-ads",
   "upstream_lazy_status": "ok",
-  "upstream_lazy_group_status": "ok",
-  "last_success_at": "2026-12-29T04:55:22Z",
-  "upstream_last_ok_utc": "2026-12-29T04:55:22Z",
+  "last_success_at": "2026-12-29T06:55:17Z",
   "consecutive_failures": 0,
-  "upstream_fallback_streak": 0,
   "fallback_age_hours": 0.0,
+  "microsoft_cn_status": "ok",
+  "microsoft_cn_last_ok_utc": "2026-12-29T06:55:17Z",
+  "microsoft_cn_fallback_age_hours": 0.0,
+  "microsoft_cn_rules": 56,
   "mirrored_fallback_count": 0,
   "mirrored_fallback_files": {},
   "mirrored_rulesets": 34,
-  "core_ruleset_counts": {
-    "China": 108431,
-    "Global": 24464,
-    "Apple": 1590,
-    "AI": 289
-  },
   "lite_ruleset_counts": {
-    "DirectPriority": 215,
+    "DirectPriority": 213,
     "Reject": 640,
-    "ProxyPriority": 5202,
-    "China": 108830,
-    "Global": 26355
+    "ProxyPriority": 5198,
+    "China": 108837,
+    "Global": 26354
   },
-  "microsoft_cn_rules": 56,
-  "global_deduped": 5242,
-  "supplement_direct": 82,
+  "supplement_direct": 84,
   "supplement_proxy": 116,
   "adblock_rules": 640,
   "protected_business_stripped": 12,
   "custom_rules": 0,
   "outputs": [
-    "lazy-dns.conf",
-    "lazy-dns-ad.conf",
-    "lazy-dns-group.conf",
-    "lazy-dns-group-ad.conf"
+    "lazy-dns-ad.conf"
   ]
 }
