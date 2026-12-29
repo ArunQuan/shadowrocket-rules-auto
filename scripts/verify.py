@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import fnmatch
 import gzip
+import hashlib
 import ipaddress
 import json
 import re
@@ -240,8 +241,15 @@ def check_unified_config() -> None:
             continue
         if in_host and ("apple" in s.lower() or "icloud" in s.lower()):
             raise AssertionError(f"{UNIFIED_CONFIG}:{idx} forbidden Apple bypass in [Host]: {s}")
-        if s.lower().startswith("skip-proxy") and ("apple" in s.lower() or "icloud" in s.lower()):
-            raise AssertionError(f"{UNIFIED_CONFIG}:{idx} forbidden Apple bypass in skip-proxy: {s}")
+        if s.lower().startswith("skip-proxy"):
+            val = s.split("=", 1)[1].strip()
+            for item in [x.strip().lower() for x in val.split(",") if x.strip()]:
+                if any(bad in item for bad in ("apple", "icloud", "ccb.com", "abchina", "psbc.com", "qq.com", "weibo.com", "tencent")):
+                    raise AssertionError(f"{UNIFIED_CONFIG}:{idx} forbidden public business bypass in skip-proxy: {item}")
+                if "/" not in item and item not in ("localhost", "*.local") and not any(
+                    item == h.lower() for h in json.loads(POLICY_PATH.read_text(encoding="utf-8"))["lan_local_hosts"]
+                ):
+                    raise AssertionError(f"{UNIFIED_CONFIG}:{idx} unexpected non-LAN domain in skip-proxy: {item}")
         if not in_rule:
             continue
         m = RULESET_RE.match(s)
@@ -441,6 +449,12 @@ def check_full_canonical_parity(router: ConfigRouter) -> None:
 def check_upstream_health(cur: dict | None = None) -> None:
     if cur is None:
         cur = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+    local_policy_sha = hashlib.sha256(
+        POLICY_PATH.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+    ).hexdigest()
+    man_policy_sha = str(cur.get("policy_sha256") or "").lower()
+    if man_policy_sha != local_policy_sha:
+        raise AssertionError(f"manifest.json policy_sha256={man_policy_sha[:16]} != local policy.json {local_policy_sha[:16]}!")
     canon_age = float(cur.get("canonical_fallback_age_hours", 0.0))
     ad_age = float(cur.get("adblock_fallback_age_hours", 0.0))
     if canon_age > MAX_FALLBACK_AGE_HOURS:
@@ -449,7 +463,7 @@ def check_upstream_health(cur: dict | None = None) -> None:
         raise AssertionError(f"AWAvenue adblock fallback exceeded 168h (age={ad_age}h)!")
     print(
         f"[OK] Upstream health clean (source={cur.get('canonical_source')}, "
-        f"canonical_age={canon_age}h, adblock_age={ad_age}h)."
+        f"policy_sha={local_policy_sha[:12]}..., canonical_age={canon_age}h, adblock_age={ad_age}h)."
     )
 
 
@@ -529,7 +543,7 @@ def main() -> None:
 
     check_upstream_health()
     check_shrinkage()
-    print("[ALL PASS] v5.1 Unified (Policy v1.1, single canonical source, 100% full-set parity, 0 Apple bypass, 0 DNS overlap, 100% ad & 168h guard) passed.")
+    print("[ALL PASS] v5.2 Unified (Policy v1.2, single canonical source, 100% full-set parity, 0 skip-proxy public bypass, 0 DNS overlap, 100% ad & 168h guard) passed.")
 
 
 if __name__ == "__main__":

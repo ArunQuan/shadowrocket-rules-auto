@@ -315,12 +315,26 @@ def resolve_v2ray_latest_release_tag() -> str:
     raise RuntimeError(f"Unable to resolve latest release tag from {V2RAY_REPO}")
 
 
+class PolicyMismatchError(RuntimeError):
+    """Raised when remote Release or local cache policy_sha256 disagrees with scripts/policy.json (NEVER fall back)."""
+
+
+def compute_policy_sha256() -> str:
+    """Compute LF-normalized SHA-256 of scripts/policy.json so Windows CRLF and Linux LF always match."""
+    norm = POLICY_PATH.read_text(encoding="utf-8").replace("\r\n", "\n").replace("\r", "\n").encode("utf-8")
+    return hashlib.sha256(norm).hexdigest()
+
+
 def load_canonical_geosite(
     policy_sha: str,
     local_dat: Path | None = None,
-    allow_policy_mismatch: bool = False,
 ) -> tuple[dict, bool]:
-    """Load canonical PRIVATE/CN-STRICT/OVERSEAS-STRICT from local dat, pinned v2ray-rules-auto Release, or verified cache."""
+    """Load canonical PRIVATE/CN-STRICT/OVERSEAS-STRICT from local dat, pinned v2ray-rules-auto Release, or compatible cache.
+
+    CRITICAL SAFETY INVARIANT:
+      - If remote Release policy_sha256 != local policy_sha -> ABORT immediately (NEVER fall back to stale cache).
+      - On genuine network outage, ONLY reuse upstream/canonical-geosite.json.gz if cached policy_sha256 == local policy_sha!
+    """
     UPSTREAM_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     if local_dat is not None:
         raw = local_dat.read_bytes()
@@ -347,27 +361,26 @@ def load_canonical_geosite(
     try:
         tag = resolve_v2ray_latest_release_tag()
         base = f"https://github.com/{V2RAY_REPO}/releases/download/{tag}"
+        manifest = json.loads(fetch_bytes(f"{base}/manifest.json", retries=3, timeout=30, reject_html=True).decode("utf-8"))
+        remote_policy_sha = str(manifest.get("policy_sha256") or "").lower()
+        if not remote_policy_sha or remote_policy_sha != policy_sha.lower():
+            raise PolicyMismatchError(
+                f"POLICY_SHA256_MISMATCH: {V2RAY_REPO} release {tag} policy_sha256={remote_policy_sha[:16] or 'missing'} "
+                f"!= local policy.json {policy_sha[:16]}; refusing to build or reuse incompatible cache!"
+            )
+
         dat_bytes = fetch_bytes(f"{base}/geosite.dat", retries=3, timeout=90, reject_html=False)
         sha_txt = fetch_text(f"{base}/geosite.dat.sha256sum", retries=3).strip().split()[0].lower()
         actual_sha = hashlib.sha256(dat_bytes).hexdigest().lower()
         if actual_sha != sha_txt:
             raise RuntimeError(f"Canonical geosite.dat SHA-256 mismatch: expected={sha_txt} actual={actual_sha}")
 
-        manifest = json.loads(fetch_bytes(f"{base}/manifest.json", retries=3, timeout=30, reject_html=True).decode("utf-8"))
-        remote_policy_sha = str(manifest.get("policy_sha256") or "").lower()
-        if remote_policy_sha and remote_policy_sha != policy_sha.lower():
-            msg = f"policy.json SHA-256 mismatch with {V2RAY_REPO} release {tag}: local={policy_sha[:12]} remote={remote_policy_sha[:12]}"
-            if allow_policy_mismatch:
-                print(f"[WARN] {msg} (continuing due to --allow-policy-mismatch)")
-            else:
-                raise RuntimeError(msg)
-
         cats = decode_strict_categories(dat_bytes)
         payload = {
             "source": f"{V2RAY_REPO}@{tag}",
             "release_tag": tag,
             "geosite_sha256": actual_sha,
-            "policy_sha256": remote_policy_sha or policy_sha,
+            "policy_sha256": remote_policy_sha,
             "categories": cats,
         }
         CANONICAL_CACHE_PATH.write_bytes(
@@ -380,16 +393,24 @@ def load_canonical_geosite(
             f"OVERSEAS-STRICT={len(cats['overseas-strict']['suffix'])+len(cats['overseas-strict']['exact'])}"
         )
         return payload, False
+    except PolicyMismatchError:
+        raise
     except Exception as exc:
-        print(f"[WARN] Failed to fetch canonical geosite.dat from {V2RAY_REPO} ({exc}); checking verified local cache...")
+        print(f"[WARN] Network/upstream error fetching canonical geosite.dat ({exc}); checking compatible local cache...")
         if CANONICAL_CACHE_PATH.is_file():
             with gzip.open(CANONICAL_CACHE_PATH, "rt", encoding="utf-8") as gz:
                 cached = json.load(gz)
+            cached_policy_sha = str(cached.get("policy_sha256") or "").lower()
+            if cached_policy_sha != policy_sha.lower():
+                raise PolicyMismatchError(
+                    f"INCOMPATIBLE_CACHE_REFUSED: local canonical cache policy_sha256={cached_policy_sha[:16] or 'missing'} "
+                    f"!= current policy.json {policy_sha[:16]}; refusing to reuse stale cache!"
+                )
             cats = cached.get("categories") or {}
             if len((cats.get("cn-strict") or {}).get("suffix", [])) >= 50_000:
                 print(
-                    f"[WARN] Reusing verified local canonical cache ({cached.get('source')}, "
-                    f"CN-STRICT={len(cats['cn-strict']['suffix'])+len(cats['cn-strict']['exact'])})."
+                    f"[WARN] Reusing policy-verified local canonical cache ({cached.get('source')}, "
+                    f"policy_sha={cached_policy_sha[:12]}..., CN-STRICT={len(cats['cn-strict']['suffix'])+len(cats['cn-strict']['exact'])})."
                 )
                 return cached, True
         raise
@@ -472,29 +493,72 @@ def compile_strict_adblock(policy: dict, prev_ad_count: int) -> tuple[list[str],
     return compiled, used_fallback
 
 
-def load_custom_rules() -> list[str]:
+def load_custom_rules(cn_strict_suffixes: set[str] | None = None) -> list[str]:
+    """Load & strictly validate custom-rules.txt:
+    - Contradictory policies for same target -> abort.
+    - PROXY rules strictly limited to verifiable DOMAIN / DOMAIN-SUFFIX (no DOMAIN-KEYWORD/WILDCARD/URL-REGEX/bare TLD).
+    - PROXY subdomains under broad CN-STRICT domestic parents -> abort (CUSTOM_PROXY_DNS_CONFLICT) to match Windows.
+    """
     path = ROOT / "custom-rules.txt"
     if not path.is_file():
         return []
     out: list[str] = []
     seen_targets: dict[str, tuple[str, str]] = {}
     conflicts: list[str] = []
-    for raw in path.read_text(encoding="utf-8").splitlines():
+    syntax_errs: list[str] = []
+    dns_leaks: list[str] = []
+    for idx, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
         s = raw.split("#", 1)[0].strip()
         if not s:
             continue
         fixed, _ = ensure_ip_no_resolve(s)
         parts = [p.strip() for p in fixed.split(",")]
-        if len(parts) >= 3:
-            target = norm_host(parts[1]) if parts[0].upper() in ("DOMAIN", "DOMAIN-SUFFIX") else parts[1].lower()
-            pol = parts[2].upper()
-            if target in seen_targets and seen_targets[target][0] != pol:
-                conflicts.append(f"  {target}: {seen_targets[target][1]} <-> {fixed}")
-            else:
-                seen_targets[target] = (pol, fixed)
+        if len(parts) < 3:
+            syntax_errs.append(f"  line {idx}: {s!r} (expected TYPE,TARGET,POLICY)")
+            continue
+        rtype = parts[0].upper()
+        val_raw = parts[1].strip()
+        pol = parts[2].upper()
+        if pol == "PROXY":
+            if rtype not in ("DOMAIN", "DOMAIN-SUFFIX"):
+                syntax_errs.append(
+                    f"  line {idx}: {s!r} (custom PROXY rules strictly limited to DOMAIN or DOMAIN-SUFFIX; "
+                    "DOMAIN-KEYWORD/WILDCARD/URL-REGEX/etc. forbidden)"
+                )
+                continue
+            if "*" in val_raw or "/" in val_raw or " " in val_raw:
+                syntax_errs.append(f"  line {idx}: {s!r} (wildcards/CIDRs/spaces forbidden)")
+                continue
+            target = norm_host(val_raw)
+            if not is_valid_fqdn(target):
+                syntax_errs.append(f"  line {idx}: {s!r} (must be a valid multi-label FQDN)")
+                continue
+            fixed = f"{rtype},{target},PROXY"
+            if cn_strict_suffixes:
+                tparts = target.split(".")
+                strict_parents = [".".join(tparts[i:]) for i in range(1, len(tparts))]
+                hit = [p for p in strict_parents if p in cn_strict_suffixes]
+                if hit:
+                    dns_leaks.append(f"  {fixed} is a subdomain of CN-STRICT domestic parent {hit[0]}")
+        else:
+            target = norm_host(val_raw) if rtype in ("DOMAIN", "DOMAIN-SUFFIX") else val_raw.lower()
+        if target in seen_targets and seen_targets[target][0] != pol:
+            conflicts.append(f"  {target}: {seen_targets[target][1]} <-> {fixed}")
+        else:
+            seen_targets[target] = (pol, fixed)
         out.append(fixed)
+    if syntax_errs:
+        raise RuntimeError(
+            "INVALID_CUSTOM_PROXY_SYNTAX: custom-rules.txt contains unsupported/unverifiable custom PROXY rules:\n"
+            + "\n".join(syntax_errs)
+        )
     if conflicts:
         raise RuntimeError("Conflicting rules in custom-rules.txt (aborting build):\n" + "\n".join(conflicts))
+    if dns_leaks:
+        raise RuntimeError(
+            "CUSTOM_PROXY_DNS_CONFLICT: custom-rules.txt PROXY entry falls under a CN-STRICT domestic parent:\n"
+            + "\n".join(dns_leaks)
+        )
     return out
 
 
@@ -639,8 +703,10 @@ def build_lite_rulesets(policy: dict, canonical: dict, ad_rules: list[str]) -> d
 
 
 def build_unified_config(custom_rules: list[str], policy: dict) -> str:
-    """Emit clean self-contained Shadowrocket Policy v1.1 config (zero third-party template dependency)."""
+    """Emit clean self-contained Shadowrocket Policy v1.2 config (zero public business wildcards in skip-proxy)."""
     lan_hosts = list(policy["lan_local_hosts"])
+    # STRICT Policy v1.2: skip-proxy contains ONLY private/CGNAT IP CIDRs and explicit local LAN/router names
+    # (NO public business wildcards like *.ccb.com / *.abchina.com.cn / *.psbc.com that would bypass [Rule]!).
     skip_proxy = [
         "192.168.0.0/16",
         "10.0.0.0/8",
@@ -648,16 +714,13 @@ def build_unified_config(custom_rules: list[str], policy: dict) -> str:
         "100.64.0.0/10",
         "localhost",
         "*.local",
-        "*.ccb.com",
-        "*.abchina.com.cn",
-        "*.psbc.com",
         *lan_hosts,
     ]
     skip_proxy_dedup = list(dict.fromkeys(skip_proxy))
 
     lines = [
         "# ============================================================",
-        f"# shadowrocket-rules-auto (v5.1 Unified · Policy v{policy['policy_version']}) — 严格海外优先·双端同源·Steam国内下载例外",
+        f"# shadowrocket-rules-auto (v5.2 Unified · Policy v{policy['policy_version']}) — 严格海外优先·双端同源·跨国混合拆分·Steam国内下载例外",
         "# Generated automatically by GitHub Actions from ArunQuan/v2ray-rules-auto canonical geosite.dat",
         "# Priority: Custom -> Local LAN (geosite:private) -> Pure Ads (611) -> Steam CN Downloads (12 exact hosts) ->",
         "#           4 Fixed + Apple/MS/Google/Steam/Overseas -> Global (OVERSEAS-STRICT) -> China (CN-STRICT) ->",
@@ -752,14 +815,13 @@ def _calc_age_hours(first_fail_iso: str | None, now_dt: datetime) -> float:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build single-source Policy v1.1 Shadowrocket v5.1 Unified config")
+    parser = argparse.ArgumentParser(description="Build single-source Policy v1.2 Shadowrocket v5.2 Unified config")
     parser.add_argument("--geosite-dat", type=Path, default=None, help="Use local canonical geosite.dat instead of downloading")
-    parser.add_argument("--allow-policy-mismatch", action="store_true", help="Allow policy_sha256 mismatch with remote release")
     args = parser.parse_args()
 
     TMP_DIR.mkdir(parents=True, exist_ok=True)
     policy = load_policy()
-    policy_sha = hashlib.sha256(POLICY_PATH.read_bytes()).hexdigest()
+    policy_sha = compute_policy_sha256()
 
     prev_manifest_path = ROOT / "manifest.json"
     prev_data: dict = {}
@@ -774,11 +836,11 @@ def main() -> None:
     canonical, canonical_fallback = load_canonical_geosite(
         policy_sha=policy_sha,
         local_dat=args.geosite_dat,
-        allow_policy_mismatch=args.allow_policy_mismatch,
     )
+    cn_strict_suffixes = set(canonical["categories"]["cn-strict"]["suffix"])
+    custom_rules = load_custom_rules(cn_strict_suffixes=cn_strict_suffixes)
     prev_ad_count = int(prev_data.get("adblock_rules", 0))
     ad_rules, ad_fallback = compile_strict_adblock(policy, prev_ad_count)
-    custom_rules = load_custom_rules()
 
     lite_counts = build_lite_rulesets(policy, canonical, ad_rules)
     print(f"[OK] Built 6 canonical Policy v{policy['policy_version']} Lite rulesets in rules/lite/: {lite_counts}")
@@ -838,7 +900,7 @@ def main() -> None:
     else:
         manifest = {
             "schema_version": 10,
-            "version": "v5.1 Unified",
+            "version": "v5.2 Unified",
             "policy_version": policy["policy_version"],
             "policy_sha256": policy_sha,
             "canonical_source": canonical["source"],
@@ -857,7 +919,7 @@ def main() -> None:
         }
         write_lf(prev_manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
-    print(f"[DONE] Build v5.1 Unified (Policy v{policy['policy_version']}, single canonical source) completed successfully.")
+    print(f"[DONE] Build v5.2 Unified (Policy v{policy['policy_version']}, single canonical source) completed successfully.")
 
 
 if __name__ == "__main__":
