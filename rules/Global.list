@@ -1,6 +1,6 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Global/Global.list
 # Auto-synced daily: rules=29706, ip_normalized=4, noise_stripped=46
-# Deduplicated against earlier rulesets: removed 5249 redundant entries
+# Deduplicated against earlier rulesets: removed 5247 redundant entries
 DOMAIN-SUFFIX,000webhost.com
 DOMAIN-SUFFIX,01.org
 DOMAIN-SUFFIX,02weqj32.com
@@ -1555,6 +1555,7 @@ DOMAIN-SUFFIX,amatporn.com
 DOMAIN-SUFFIX,amatura.com
 DOMAIN-SUFFIX,amazingcuckold.com
 DOMAIN-SUFFIX,amazon.co
+DOMAIN-SUFFIX,amazonaws.com
 DOMAIN-SUFFIX,amc.com
 DOMAIN-SUFFIX,amcn.com
 DOMAIN-SUFFIX,amcnetworks.com
@@ -4779,6 +4780,7 @@ DOMAIN-SUFFIX,cloudflaresupport.com
 DOMAIN-SUFFIX,cloudflaretest.com
 DOMAIN-SUFFIX,cloudflarewarp.com
 DOMAIN-SUFFIX,cloudflareworkers.com
+DOMAIN-SUFFIX,cloudfront.net
 DOMAIN-SUFFIX,cloudgarage.jp
 DOMAIN-SUFFIX,cloudhealthtech.com
 DOMAIN-SUFFIX,cloudimage.io

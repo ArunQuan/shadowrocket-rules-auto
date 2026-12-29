@@ -1,5 +1,5 @@
 # Mirrored & sanitized from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Amazon/Amazon.list
-# Auto-synced daily: rules=263, ip_normalized=0, noise_stripped=6
+# Auto-synced daily: rules=260, ip_normalized=0, noise_stripped=9
 DOMAIN-SUFFIX,a2z.com
 DOMAIN-SUFFIX,a2z.org.cn
 DOMAIN-SUFFIX,aboutamazon.cn
@@ -68,8 +68,6 @@ DOMAIN-SUFFIX,amazonaws-china.com
 DOMAIN-SUFFIX,amazonaws.biz
 DOMAIN-SUFFIX,amazonaws.cn
 DOMAIN-SUFFIX,amazonaws.co.uk
-DOMAIN-SUFFIX,amazonaws.com
-DOMAIN-SUFFIX,amazonaws.com.cn
 DOMAIN-SUFFIX,amazonaws.info
 DOMAIN-SUFFIX,amazonaws.net
 DOMAIN-SUFFIX,amazonaws.org
@@ -172,7 +170,6 @@ DOMAIN-SUFFIX,cloudfront-cn.net
 DOMAIN-SUFFIX,cloudfront-test.cn
 DOMAIN-SUFFIX,cloudfront.cn
 DOMAIN-SUFFIX,cloudfront.com
-DOMAIN-SUFFIX,cloudfront.net
 DOMAIN-SUFFIX,containersonaws.com
 DOMAIN-SUFFIX,createspace.com
 DOMAIN-SUFFIX,elasticbeanstalk.com

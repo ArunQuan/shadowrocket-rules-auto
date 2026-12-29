@@ -1,6 +1,6 @@
 # SupplementDirect.list — Auto-compiled daily from ACL4SSR ChinaDomain + v2fly/cn + CN CDN guard
 # Excludes any domain already covered by upstream RULE-SETs or flagged by proxy lists.
-# Total: 79
+# Total: 80
 DOMAIN-SUFFIX,ae-rus.net
 DOMAIN-SUFFIX,aedns.ru
 DOMAIN-SUFFIX,aeplatform.ru
@@ -53,6 +53,7 @@ DOMAIN-SUFFIX,eufymake.com
 DOMAIN-SUFFIX,fantasy.tv
 DOMAIN-SUFFIX,got001.com
 DOMAIN-SUFFIX,gryphline.net
+DOMAIN-SUFFIX,ibytedtos.com
 DOMAIN-SUFFIX,koyso.com
 DOMAIN-SUFFIX,lancdns.com
 DOMAIN-SUFFIX,letitfly.me

@@ -13,8 +13,8 @@
   - `block-quic = all-proxy` 保留国内 HTTP/3 加速、阻断海外 QUIC 防止代理断流；地区 `url-test` 设为 `tolerance=50` 杜绝切线抖动。
 - **国内外精准纯广告拦截（仅拦确定纯广告、零下单/图片误杀、零 OOM）**：
   - 采用 **AWAvenue 秋风 `Only.Ads`（仅纯广告，剔除隐私追踪/统计埋点）+ 核心纯海外广告网络**，经电商下单（淘宝/京东/拼多多/Shopify）、支付（支付宝/Stripe/PayPal）、验证码（Turnstile/reCAPTCHA）、短视频图片 CDN 与页面分析硬白名单清洗，生成约 **~650 条 / ~20 KB 外置 `rules/AdBlockStrict.list`**，主配置仅 **~23 KB**，免安装 MITM 证书。
-- **苹果国内外双账号解耦**：
-  - 独立 **`苹果海外`** 策略组（默认 `PROXY`，可单指美国节点，专管 Apple TV+ / Apple News / Apple Intelligence / 外区 Podcasts）与常规 **`苹果服务`**（默认 `DIRECT`，下载满速不费流量）完全解耦。
+- **苹果全系服务走代理（含 App Store 下载 / iCloud / 系统更新 / Apple ID / TV+）**：
+  - `苹果海外` 与 `苹果服务` 两个策略组均默认走 **`PROXY`**（`AppleOverseas.list` 与 `Apple.list` 均置于 `China.list` 之前），所有苹果服务器请求统一走海外代理；若某天需要临时切换为国内直连下载，可在含策略组版中把 `苹果服务` 手动切回 `DIRECT`。
 
 ---
 

@@ -1,7 +1,15 @@
-# Apple 海外专属服务域名（不含常规 App Store 下载 CDN / 系统更新 / iCloud）
-# 用途：让国内外双 Apple ID 用户在默认苹果直连（下载满速、不费流量）的同时，
-# 自动将 Apple TV+、Apple News、Apple Intelligence、外区 Podcasts 等纯海外服务走代理。
-# 如需全量美区 Apple ID 绑卡/消费，使用「含策略组版」将【苹果服务】一键切至代理节点即可。
+# Apple 海外专属服务与账号/内购域名（不含常规 App Store 下载 CDN / 系统更新 / 国区 iCloud）
+# 用途：让国内外双 Apple ID 用户在常规 App Store 下载 CDN 满速直连的同时，
+# 自动将 Apple ID 账号认证、内购支付以及 Apple TV+/News/Intelligence/外区播客统一走代理（苹果海外组）。
+
+# Apple ID 账号认证与购买/内购（双账号 B 方案：账号支付统一走代理，下载 CDN 保持直连）
+DOMAIN-SUFFIX,appleid.apple.com
+DOMAIN,idmsa.apple.com
+DOMAIN,gsa.apple.com
+DOMAIN,appleid.cdn-apple.com
+DOMAIN,buy.itunes.apple.com
+DOMAIN,payments.apple.com
+DOMAIN,wallet.apple.com
 
 # Apple Intelligence / Private Cloud Compute
 DOMAIN-SUFFIX,apple-relay.apple.com

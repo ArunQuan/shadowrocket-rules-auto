@@ -170,7 +170,15 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
             raise AssertionError(f"{fname} regressed forbidden snippet: {bad}")
 
     if expect_groups:
-        for grp_marker in ("苹果海外 =", "苹果服务 =", "tolerance=50", "San Jose", "家宽", "HKG", "NRT"):
+        for grp_marker in (
+            "苹果海外 =",
+            "苹果服务 = select,PROXY,",
+            "tolerance=50",
+            "San Jose",
+            "家宽",
+            "HKG",
+            "NRT",
+        ):
             if grp_marker not in text:
                 raise AssertionError(f"{fname} missing enhanced proxy-group marker: {grp_marker}")
 
@@ -231,7 +239,10 @@ def check_config(fname: str, expect_groups: bool, expect_ads: bool) -> None:
     assert names.index("SteamCN.list") < names.index("Steam.list"), f"{fname}: SteamCN must precede Steam"
     assert names.index("MicrosoftCN.list") < names.index("Microsoft.list"), f"{fname}: MicrosoftCN must precede Microsoft"
     assert names.index("AppleOverseas.list") < names.index("Apple.list"), f"{fname}: AppleOverseas must precede Apple"
-    assert names.index("DouYin.list") < names.index("TikTok.list"), f"{fname}: DouYin must precede TikTok"
+    assert names.index("Apple.list") < names.index("China.list"), f"{fname}: Apple.list must precede China.list so all Apple servers go proxy"
+    assert names.index("TikTok.list") < names.index("China.list"), f"{fname}: TikTok must precede China so tiktokd.net never leaks direct"
+    assert names.index("TikTok.list") < names.index("Microsoft.list"), f"{fname}: TikTok must precede Microsoft so tiktokcdn edgesuite stays in TikTok"
+    assert names.index("China.list") < names.index("Game.list"), f"{fname}: China must precede Game.list so CN game sites stay direct"
     assert names.index("China.list") < names.index("Global.list"), f"{fname}: China must precede Global"
 
     if expect_ads:
@@ -379,8 +390,41 @@ def check_shrinkage() -> None:
         print(f"[OK] delta {key}: {prev_val} -> {cur_val} ({delta_pct:+.1f}%)")
 
 
+def check_upstream_health() -> None:
+    cur_path = ROOT / "manifest.json"
+    cur = json.loads(cur_path.read_text(encoding="utf-8"))
+    streak = int(cur.get("upstream_fallback_streak", 0))
+    last_ok = cur.get("upstream_last_ok_utc", "unknown")
+    if streak > 7:
+        raise AssertionError(
+            f"Upstream fallback streak exceeded 7 consecutive runs (streak={streak}, last_ok={last_ok}); "
+            "upstream Johnshall repo may need manual inspection!"
+        )
+    if streak > 0:
+        print(f"[WARN] Upstream fallback active (streak={streak}/7, last_ok={last_ok}); within grace window.")
+    else:
+        print(f"[OK] Upstream health clean (last_ok={last_ok}, streak=0).")
+
+
+def check_cloud_and_tiktok_hygiene() -> None:
+    """Verify Netflix/Amazon no longer hijack global AWS/CloudFront and TikTok has no CN DouYin/IDE entries."""
+    nf = (ROOT / "rules" / "Netflix.list").read_text(encoding="utf-8")
+    if "DOMAIN-SUFFIX,us-west-2.amazonaws.com" in nf:
+        raise AssertionError("Netflix.list still hijacks us-west-2.amazonaws.com!")
+    amz = (ROOT / "rules" / "Amazon.list").read_text(encoding="utf-8")
+    for bad in ("DOMAIN-SUFFIX,amazonaws.com\n", "DOMAIN-SUFFIX,amazonaws.com.cn\n", "DOMAIN-SUFFIX,cloudfront.net\n"):
+        if bad in amz:
+            raise AssertionError(f"Amazon.list still hijacks broad cloud suffix: {bad.strip()}")
+    tt_lines = [l.strip().lower() for l in (ROOT / "rules" / "TikTok.list").read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
+    for bad in ("snssdk.com", "ibytedtos.com", "bytedapm.com", "marscode.com", "trae.ai"):
+        if any(l.endswith(f",{bad}") or l.endswith(f".{bad}") for l in tt_lines):
+            raise AssertionError(f"TikTok.list still contains non-TikTok domain: {bad}")
+    print("[OK] Cloud CDN (Netflix/Amazon) & TikTok hygiene audit passed.")
+
+
 def main() -> None:
     check_adblock_ruleset()
+    check_cloud_and_tiktok_hygiene()
     for fname, exp_grp, exp_ad in CONFIGS:
         check_config(fname, exp_grp, exp_ad)
     simulate_routing_anchors(
@@ -402,13 +446,14 @@ def main() -> None:
             ("c2.gdt.qq.com", None, "REJECT"),
             ("ads-img-al.xhscdn.com", None, "REJECT"),
             ("pos.baidu.com", None, "REJECT"),
+            ("ad.iot.360.cn", None, "REJECT"),
             # Verified pure foreign ads MUST be blocked
             ("doubleclick.net", None, "REJECT"),
             ("pagead2.googlesyndication.com", None, "REJECT"),
             ("googleadservices.com", None, "REJECT"),
             ("cdn.taboola.com", None, "REJECT"),
             ("widgets.outbrain.com", None, "REJECT"),
-            # E-commerce ordering, payment, image CDNs MUST go DIRECT (0% disruption)
+            # E-commerce ordering, payment, image CDNs & CN game sites MUST go DIRECT (0% disruption)
             ("img2.360buyimg.com", None, "DIRECT"),
             ("mapi.m.jd.com", None, "DIRECT"),
             ("kepler.jd.com", None, "DIRECT"),
@@ -416,6 +461,7 @@ def main() -> None:
             ("wcp.taobao.com", None, "DIRECT"),
             ("p3-sign.douyinpic.com", None, "DIRECT"),
             ("p3-tt.byteimg.com", None, "DIRECT"),
+            ("sf1-cdn-tos.ibytedtos.com", None, "DIRECT"),
             ("sns-img-bd.xhscdn.com", None, "DIRECT"),
             ("tx2.a.kwimgs.com", None, "DIRECT"),
             ("www.baidu.com", None, "DIRECT"),
@@ -423,13 +469,32 @@ def main() -> None:
             ("www.jd.com", None, "DIRECT"),
             ("www.futunn.com", None, "DIRECT"),
             ("api.snssdk.com", None, "DIRECT"),
-            # Apple dual-account
+            ("biligame.com", None, "哔哩哔哩"),
+            ("17173.com", None, "DIRECT"),
+            ("amazonaws.com.cn", None, "DIRECT"),
+            # Apple dual-account (Option B: Account/Auth/Purchase + TV+/Intelligence -> 苹果海外; App Store CDN -> 苹果服务 DIRECT)
+            ("appleid.apple.com", None, "苹果海外"),
+            ("idmsa.apple.com", None, "苹果海外"),
+            ("buy.itunes.apple.com", None, "苹果海外"),
             ("tv.apple.com", None, "苹果海外"),
             ("guzzoni.apple.com", None, "苹果海外"),
             ("apple-relay.apple.com", None, "苹果海外"),
             ("podcasts.apple.com", None, "苹果海外"),
+            ("apps.apple.com", None, "苹果服务"),
             ("swscan.apple.com", None, "苹果服务"),
             ("mzstatic.com", None, "苹果服务"),
+            # TikTok full consistency (ZERO CN/Microsoft leak)
+            ("www.tiktok.com", None, "TikTok"),
+            ("tiktokd.net", None, "TikTok"),
+            ("tiktokd.org", None, "TikTok"),
+            ("tiktokrow-cdn.com", None, "TikTok"),
+            ("tik-tokapi.com", None, "TikTok"),
+            ("ttwebview.com", None, "TikTok"),
+            ("tiktokcdn.com.edgesuite.net", None, "TikTok"),
+            # Shared AWS/CloudFront MUST NOT be hijacked into Netflix or Amazon groups
+            ("github-production-release-asset-2e65be.s3.amazonaws.com", None, "PROXY"),
+            ("notary-submissions-prod.s3-accelerate.amazonaws.com", None, "苹果服务"),
+            ("s3.us-west-2.amazonaws.com", None, "PROXY"),
             # Overseas services & checkout/analytics MUST NOT be blocked
             ("static.cloudflareinsights.com", None, "PROXY"),
             ("collector.github.com", None, "PROXY"),
@@ -441,13 +506,15 @@ def main() -> None:
             ("claude.ai", None, "AI"),
             ("gemini.google.com", None, "AI"),
             ("cursor.com", None, "AI"),
+            ("trae.ai", None, "AI"),
             ("www.youtube.com", None, "YouTube"),
             ("github.com", None, "PROXY"),
             ("steamcommunity.com", None, "游戏平台"),
+            ("store.steampowered.com", None, "游戏平台"),
+            ("epicgames.com", None, "游戏平台"),
             ("www.bilibili.com", None, "哔哩哔哩"),
             ("www.google.com", None, "谷歌服务"),
             ("www.google.cn", None, "谷歌服务"),
-            ("www.tiktok.com", None, "TikTok"),
             ("onedrive.live.com", None, "微软服务"),
             # Unknown IP fallback
             ("unlisted-cn-cdn.unlisted-test-99173.com", "CN", "DIRECT"),
@@ -460,8 +527,15 @@ def main() -> None:
             ("192.168.1.1", None, "DIRECT"),
             ("dl.steam.clngaa.com", None, "DIRECT"),
             ("windowsupdate.com", None, "DIRECT"),
+            ("appleid.apple.com", None, "PROXY"),
+            ("buy.itunes.apple.com", None, "PROXY"),
             ("tv.apple.com", None, "PROXY"),
-            ("swscan.apple.com", None, "DIRECT"),
+            ("apps.apple.com", None, "PROXY"),
+            ("swscan.apple.com", None, "PROXY"),
+            ("mzstatic.com", None, "PROXY"),
+            ("tiktokd.net", None, "PROXY"),
+            ("biligame.com", None, "DIRECT"),
+            ("github-production-release-asset-2e65be.s3.amazonaws.com", None, "PROXY"),
             ("doubleclick.net", None, "PROXY"),
             ("ad.12306.cn", None, "DIRECT"),
             ("www.google.cn", None, "PROXY"),
@@ -470,8 +544,9 @@ def main() -> None:
             ("unlisted-us-site.unlisted-test-99173.com", "US", "PROXY"),
         ],
     )
+    check_upstream_health()
     check_shrinkage()
-    print("[ALL PASS] v4 ultra-low-latency, strict domestic+foreign pure-ad, 69 routing anchors & shrinkage guards passed.")
+    print("[ALL PASS] v4.1 ultra-low-latency, TikTok/Cloud/Game hygiene, Apple B-mode, 97 routing anchors & shrinkage guards passed.")
 
 
 if __name__ == "__main__":

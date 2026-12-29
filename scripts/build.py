@@ -306,12 +306,14 @@ CN_AD_PROTECTED_KEYWORDS = (
 #   -> 7. Foreign-Only AdBlock (optional) -> 8. Google / Microsoft / TikTok / Global / SupplementProxy
 #   -> 9. GEOIP,CN,DIRECT -> FINAL,PROXY,force-remote-dns
 OVERSEAS_DEDICATED_RULESETS: list[tuple[str, str, str]] = [
+    ("Apple.list", "苹果服务", "PROXY"),
     ("AI.list", "AI", "PROXY"),
     ("YouTube.list", "YouTube", "PROXY"),
     ("Netflix.list", "Netflix", "PROXY"),
     ("Disney.list", "Disney+", "PROXY"),
     ("HBO.list", "Max", "PROXY"),
     ("Spotify.list", "Spotify", "PROXY"),
+    ("TikTok.list", "TikTok", "PROXY"),
     ("Telegram.list", "Telegram", "PROXY"),
     ("PayPal.list", "PayPal", "PROXY"),
     ("Twitter.list", "Twitter", "PROXY"),
@@ -321,12 +323,10 @@ OVERSEAS_DEDICATED_RULESETS: list[tuple[str, str, str]] = [
     ("Nintendo.list", "游戏平台", "PROXY"),
     ("Epic.list", "游戏平台", "PROXY"),
     ("Steam.list", "游戏平台", "PROXY"),
-    ("Game.list", "游戏平台", "PROXY"),
     ("GitHub.list", "PROXY", "PROXY"),
 ]
 
 DOMESTIC_ECOSYSTEM_RULESETS: list[tuple[str, str, str]] = [
-    ("Apple.list", "苹果服务", "DIRECT"),
     ("BiliBili.list", "哔哩哔哩", "DIRECT"),
     ("NetEaseMusic.list", "DIRECT", "DIRECT"),
     ("Baidu.list", "DIRECT", "DIRECT"),
@@ -343,7 +343,7 @@ DOMESTIC_ECOSYSTEM_RULESETS: list[tuple[str, str, str]] = [
 POST_ADBLOCK_OVERSEAS_RULESETS: list[tuple[str, str, str]] = [
     ("Google.list", "谷歌服务", "PROXY"),
     ("Microsoft.list", "微软服务", "PROXY"),
-    ("TikTok.list", "TikTok", "PROXY"),
+    ("Game.list", "游戏平台", "PROXY"),
     ("Global.list", "PROXY", "PROXY"),
     ("SupplementProxy.list", "PROXY", "PROXY"),
 ]
@@ -383,8 +383,11 @@ def validate_upstream_config(text: str, *, require_groups: bool) -> None:
         raise RuntimeError("Upstream group config missing [Proxy Group] section")
 
 
-def fetch_upstream_config(url: str, cache_name: str, fallback_generated: Path, *, require_groups: bool) -> str:
-    """Fetch upstream Johnshall config with strict anti-poison check & graceful fallback to local cache."""
+def fetch_upstream_config(url: str, cache_name: str, fallback_generated: Path, *, require_groups: bool) -> tuple[str, bool]:
+    """Fetch upstream Johnshall config with strict anti-poison check & graceful fallback to local cache.
+
+    Returns (text, used_fallback).
+    """
     UPSTREAM_CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_path = UPSTREAM_CACHE_DIR / cache_name
     try:
@@ -392,7 +395,7 @@ def fetch_upstream_config(url: str, cache_name: str, fallback_generated: Path, *
         validate_upstream_config(text, require_groups=require_groups)
         cache_path.write_text(text.replace("\r\n", "\n"), encoding="utf-8")
         print(f"[OK] Fetched upstream {cache_name} ({len(text)} bytes) & refreshed cache.")
-        return text
+        return text, False
     except Exception as exc:
         print(f"[WARN] Upstream {cache_name} poisoned or unreachable ({exc}); attempting safe fallback...")
         for cand in (cache_path, fallback_generated):
@@ -401,7 +404,7 @@ def fetch_upstream_config(url: str, cache_name: str, fallback_generated: Path, *
                 try:
                     validate_upstream_config(cached, require_groups=require_groups)
                     print(f"[WARN] Using verified local fallback: {cand.relative_to(ROOT)} ({len(cached)} bytes)")
-                    return cached
+                    return cached, True
                 except Exception as cerr:
                     print(f"[WARN] Fallback {cand} invalid ({cerr}); trying next...")
         raise RuntimeError(f"No valid upstream or cached fallback available for {cache_name}: {exc}") from exc
@@ -500,8 +503,25 @@ def sanitize_ruleset_lines(fname: str, raw_lines: list[str]) -> tuple[list[str],
                 cleaned_noise += 1
                 continue
         elif fname == "TikTok.list":
-            # Prevent TikTok from hijacking domestic DouYin core API domain
-            if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and matches_domain_set(val, ("snssdk.com",)):
+            # Strip domestic DouYin / ByteDance APM / AI IDE domains so TikTok.list can safely precede China.list & Microsoft.list
+            if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and matches_domain_set(
+                val,
+                ("snssdk.com", "ibytedtos.com", "bytedapm.com", "marscode.com", "trae.ai", "trae-api-sg.mchost.guru"),
+            ):
+                cleaned_noise += 1
+                continue
+        elif fname == "Netflix.list":
+            # Strip shared AWS region wildcard so third-party S3 / Apple notary traffic isn't hijacked into Netflix group
+            if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and val.lower().strip(".") == "us-west-2.amazonaws.com":
+                cleaned_noise += 1
+                continue
+        elif fname == "Amazon.list":
+            # Strip blanket public cloud suffixes (hijacks GitHub Release assets, Apple notary & CloudFront sites into Amazon group)
+            if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and val.lower().strip(".") in (
+                "amazonaws.com",
+                "amazonaws.com.cn",
+                "cloudfront.net",
+            ):
                 cleaned_noise += 1
                 continue
 
@@ -807,9 +827,15 @@ def build_supplements(v2fly_dir: Path, mirrored_files: list[Path]) -> tuple[int,
             continue
         safe_direct.add(d)
 
-    # Always guarantee core Chinese short-video/image/cloud CDNs are covered directly
+    # Always guarantee core Chinese short-video/image/cloud CDNs are covered by DOMESTIC direct rulesets
+    domestic_only_files = [
+        RULES_DIR / fn
+        for fn, _, _ in DOMESTIC_ECOSYSTEM_RULESETS
+        if fn != "SupplementDirect.list" and (RULES_DIR / fn).is_file()
+    ]
+    cn_exact_cov, cn_suffix_cov = collect_covered_domains(domestic_only_files)
     for cdn in DOMESTIC_CDN_GUARD_DOMAINS:
-        if not is_covered(cdn, exact_cov, suffix_cov):
+        if not is_covered(cdn, cn_exact_cov, cn_suffix_cov):
             safe_direct.add(cdn)
 
     safe_proxy: set[str] = set()
@@ -1053,12 +1079,17 @@ def enhance_proxy_group_section(lines: list[str]) -> list[str]:
         if group_name == "苹果海外":
             has_apple_overseas = True
 
-        # Insert 苹果海外 right before 苹果服务 for clean dual-account UI grouping
-        if group_name == "苹果服务" and not has_apple_overseas and not inserted_apple_overseas:
+        # Insert 苹果海外 right before 苹果服务, and default 苹果服务 itself to PROXY (all Apple servers via proxy)
+        if group_name == "苹果服务":
+            if not has_apple_overseas and not inserted_apple_overseas:
+                out.append(
+                    "苹果海外 = select,PROXY,美国节点,香港节点,台湾节点,日本节点,新加坡节点,韩国节点,policy-select-name=PROXY"
+                )
+                inserted_apple_overseas = True
             out.append(
-                "苹果海外 = select,PROXY,美国节点,香港节点,台湾节点,日本节点,新加坡节点,韩国节点,policy-select-name=PROXY"
+                "苹果服务 = select,PROXY,美国节点,香港节点,台湾节点,日本节点,新加坡节点,韩国节点,DIRECT,policy-select-name=PROXY"
             )
-            inserted_apple_overseas = True
+            continue
 
         patched = raw.rstrip()
         # Prevent constant node flapping on 1ms jitter (breaks AI sessions & payments)
@@ -1211,7 +1242,7 @@ def build_config(
         "# Policy: LAN/SteamCN/MicrosoftCN/CN + GEOIP,CN -> DIRECT | Overseas + Unknown -> PROXY",
         "# DNS: Ultra-low-latency (Ali/Tencent UDP+DoH for CN/nodes, pure-IP #proxy DoH for remote/fallback)",
         "# AdBlock: Ultra-lean domestic + foreign pure-ad RULE-SET (AWAvenue Only.Ads + Core, 0 checkout/CDN disruption)",
-        "# Apple dual-account: [苹果海外] -> PROXY (TV+/Intelligence/News); [苹果服务] -> DIRECT (App Store/iCloud)",
+        "# Apple policy: ALL Apple servers (App Store downloads, iCloud, Apple ID, TV+, Intelligence) -> PROXY by default",
         "# ============================================================",
     ]
 
@@ -1267,13 +1298,13 @@ def generate_qrcodes(files: list[str]) -> None:
 def main() -> None:
     TMP_DIR.mkdir(parents=True, exist_ok=True)
     print("Fetching upstream Shadowrocket configs (with anti-poison & cache fallback)...")
-    lazy_text = fetch_upstream_config(
+    lazy_text, lazy_fallback = fetch_upstream_config(
         UPSTREAM_LAZY,
         "lazy.conf",
         ROOT / "lazy-dns.conf",
         require_groups=False,
     )
-    lazy_group_text = fetch_upstream_config(
+    lazy_group_text, lazy_group_fallback = fetch_upstream_config(
         UPSTREAM_LAZY_GROUP,
         "lazy_group.conf",
         ROOT / "lazy-dns-group.conf",
@@ -1303,7 +1334,7 @@ def main() -> None:
             "Lan.list", "SteamCN.list", "MicrosoftCN.list", "AppleOverseas.list",
             *[x[0] for x in OVERSEAS_DEDICATED_RULESETS],
             *[x[0] for x in DOMESTIC_ECOSYSTEM_RULESETS],
-            "Google.list", "Microsoft.list", "TikTok.list",
+            "Google.list", "Microsoft.list", "Game.list",
         )
         if (RULES_DIR / fn).is_file()
     ]
@@ -1361,10 +1392,33 @@ def main() -> None:
         if f"{key}.list" in mirror_stats
     }
 
+    now_utc = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    prev_data = {}
+    if (TMP_DIR / "prev_manifest.json").is_file():
+        try:
+            prev_data = json.loads((TMP_DIR / "prev_manifest.json").read_text(encoding="utf-8"))
+        except Exception:
+            prev_data = {}
+
+    any_upstream_fallback = lazy_fallback or lazy_group_fallback
+    if any_upstream_fallback:
+        fallback_streak = int(prev_data.get("upstream_fallback_streak", 0)) + 1
+        last_ok_utc = prev_data.get("upstream_last_ok_utc") or prev_data.get("built_at_utc") or "unknown"
+    else:
+        fallback_streak = 0
+        last_ok_utc = now_utc
+
+    mirrored_fallback_count = sum(1 for v in mirror_stats.values() if v.get("reused_local_mirror"))
+
     manifest = {
         "schema_version": 4,
-        "built_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "built_at_utc": now_utc,
         "adblock_scope": "domestic-and-foreign-strict-pure-ads",
+        "upstream_lazy_status": "fallback" if lazy_fallback else "ok",
+        "upstream_lazy_group_status": "fallback" if lazy_group_fallback else "ok",
+        "upstream_last_ok_utc": last_ok_utc,
+        "upstream_fallback_streak": fallback_streak,
+        "mirrored_fallback_count": mirrored_fallback_count,
         "mirrored_rulesets": len(mirror_stats),
         "core_ruleset_counts": core_counts,
         "microsoft_cn_rules": n_ms_cn,
