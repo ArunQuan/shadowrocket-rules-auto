@@ -1,6 +1,6 @@
 # rules/lite/Global.list — Unified Lite Layer 5 (PROXY)
 # Contains: Google + Microsoft + Game + Global + SupplementProxy (deduplicated complement)
-# Total rules: 26354
+# Total rules: 26356
 DOMAIN-SUFFIX,0emm.com
 DOMAIN-SUFFIX,1e100.net
 DOMAIN-SUFFIX,1ucrs.com
@@ -1046,6 +1046,7 @@ DOMAIN-SUFFIX,msappproxy.net
 DOMAIN-SUFFIX,msauthimages.net
 DOMAIN-SUFFIX,mschallenge2018.com
 DOMAIN-SUFFIX,msdn.com
+DOMAIN-SUFFIX,msecnd.net
 DOMAIN-SUFFIX,msedge.net
 DOMAIN-SUFFIX,msft.info
 DOMAIN-SUFFIX,msft.net
@@ -1136,6 +1137,7 @@ DOMAIN-SUFFIX,renlifang.com
 DOMAIN-SUFFIX,renovacionoffice.com
 DOMAIN-SUFFIX,renovacionxboxlive.com
 DOMAIN-SUFFIX,s-dc-msedge.net
+DOMAIN-SUFFIX,s-msedge.net
 DOMAIN-SUFFIX,s-msft.com
 DOMAIN-SUFFIX,s-msn.com
 DOMAIN-SUFFIX,sankie.net

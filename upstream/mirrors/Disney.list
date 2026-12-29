@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Disney/Disney.list
-# rules=233, ip_normalized=0, noise_stripped=3
+# rules=232, ip_normalized=0, noise_stripped=4
 DOMAIN-SUFFIX,112263.com
 DOMAIN-SUFFIX,20thcenturystudios.com
 DOMAIN-SUFFIX,20thcenturystudios.com.au
@@ -210,7 +210,6 @@ DOMAIN-SUFFIX,pixar.com
 DOMAIN-SUFFIX,playmation.com
 DOMAIN-SUFFIX,registerhulu.com
 DOMAIN-SUFFIX,searchlightpictures.com
-DOMAIN-SUFFIX,shanghaidisneyresort.com
 DOMAIN-SUFFIX,shopdisney.com
 DOMAIN-SUFFIX,shops-disney.com
 DOMAIN-SUFFIX,sorcerersarena.com

@@ -1,5 +1,5 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/China/China.list
-# rules=108436, ip_normalized=4, noise_stripped=43
+# rules=108435, ip_normalized=4, noise_stripped=44
 DOMAIN,api.blipsandchitz.me
 DOMAIN,end-api.shallow.ink
 DOMAIN,end.shallow.ink
@@ -64262,7 +64262,6 @@ DOMAIN-SUFFIX,msdnxitong.com
 DOMAIN-SUFFIX,msdpmarathon.com
 DOMAIN-SUFFIX,msdprc.com
 DOMAIN-SUFFIX,msdprod-ad.download.prss.microsoft.com
-DOMAIN-SUFFIX,msecnd.net
 DOMAIN-SUFFIX,msfpay.com
 DOMAIN-SUFFIX,msftonlinelab.com
 DOMAIN-SUFFIX,msg.work

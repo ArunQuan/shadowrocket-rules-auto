@@ -1,8 +1,7 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/YouTube/YouTube.list
-# rules=202, ip_normalized=1, noise_stripped=7
+# rules=201, ip_normalized=1, noise_stripped=8
 DOMAIN,jnn-pa.googleapis.com
 DOMAIN,yt3.googleusercontent.com
-DOMAIN-SUFFIX,ggpht.cn
 DOMAIN-SUFFIX,ggpht.com
 DOMAIN-SUFFIX,googlevideo.com
 DOMAIN-SUFFIX,gvt1.com

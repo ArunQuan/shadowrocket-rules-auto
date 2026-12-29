@@ -1,6 +1,6 @@
 # rules/lite/Reject.list — Unified Lite Layer 2 (REJECT)
-# Contains: AWAvenue Only.Ads + Core Pure Foreign Ads (0 checkout/payment/CDN false positives)
-# Total rules: 640
+# Contains: AWAvenue Only.Ads + Core Pure Foreign Ads (0 checkout/payment/deep-link/business-SDK disruption)
+# Total rules: 636
 DOMAIN-SUFFIX,1rtb.com
 DOMAIN-SUFFIX,2mdn-cn.net
 DOMAIN-SUFFIX,2mdn.net
@@ -112,7 +112,6 @@ DOMAIN,adexp.liftoff.io
 DOMAIN,adexpo.tencentmusic.com
 DOMAIN,adguanggao.eee114.com
 DOMAIN,adimg.uve.weibo.com
-DOMAIN,adjust.com
 DOMAIN,adks.hpplay.cn
 DOMAIN,adlink-api.huan.tv
 DOMAIN,adlog.vivo.com.cn
@@ -121,7 +120,6 @@ DOMAIN,admarketing.yahoo.net
 DOMAIN,admobile.top
 DOMAIN,adreq.vivo.com.cn
 DOMAIN,ads-api-o.api.leiniao.com
-DOMAIN,ads-api.twitter.com
 DOMAIN,ads-img-al.xhscdn.com
 DOMAIN,ads-img-bak.xhscdn.com
 DOMAIN,ads-img-qc.xhscdn.com
@@ -241,7 +239,6 @@ DOMAIN,api-access.pangolin-sdk-toutiao5.com
 DOMAIN,api-ad-data.kajicam.com
 DOMAIN,api-ad-product.huxiu.com
 DOMAIN,api-ad.kajicam.com
-DOMAIN,api-adservices.apple.com
 DOMAIN,api-gd.hiaiabc.com
 DOMAIN,api-htp.beizi.biz
 DOMAIN,api.ad.xiaomi.com
@@ -277,7 +274,6 @@ DOMAIN,bootrealtime.uve.weibo.com
 DOMAIN,brandadsstatic.vivo.com.cn
 DOMAIN,brandvideo.biz.weibo.com
 DOMAIN,bsrv.qq.com
-DOMAIN,business-api.tiktok.com
 DOMAIN,c.bidtoolads.com
 DOMAIN,c.etoolads.cn
 DOMAIN,c.evidon.com

@@ -1,6 +1,6 @@
 # rules/lite/China.list — Unified Lite Layer 4 (DIRECT)
-# Contains: BiliBili/WeChat/DouYin/XiaoHongShu/Baidu/Sina/Zhihu/DouBan/NetEaseMusic/China + SupplementDirect
-# Total rules: 108837
+# Contains: Domestic ecosystem + CN AI portals + CN CDN guard + SupplementDirect
+# Total rules: 108842
 DOMAIN,p-bstarstatic.akamaized.net
 DOMAIN,p.bstarstatic.com
 DOMAIN,upos-bstar-mirrorakam.akamaized.net
@@ -11456,6 +11456,9 @@ DOMAIN-SUFFIX,amzcfo.com
 DOMAIN-SUFFIX,amzdh.com
 DOMAIN-SUFFIX,amzkeys.com
 DOMAIN-SUFFIX,amzmm.com
+DOMAIN-SUFFIX,amzndns-cn.biz
+DOMAIN-SUFFIX,amzndns-cn.com
+DOMAIN-SUFFIX,amzndns-cn.net
 DOMAIN-SUFFIX,an1health.com
 DOMAIN-SUFFIX,an2.net
 DOMAIN-SUFFIX,an68.com
@@ -70786,6 +70789,7 @@ DOMAIN-SUFFIX,pojianyunfu.com
 DOMAIN-SUFFIX,poke203.com
 DOMAIN-SUFFIX,poke88.com
 DOMAIN-SUFFIX,pokemmc.com
+DOMAIN-SUFFIX,pokemon-unitepgame.com
 DOMAIN-SUFFIX,pokemon.vip
 DOMAIN-SUFFIX,pokerbros.net
 DOMAIN-SUFFIX,pokermate.net
@@ -78048,6 +78052,7 @@ DOMAIN-SUFFIX,shanghaicredit.org
 DOMAIN-SUFFIX,shanghaicup.com
 DOMAIN-SUFFIX,shanghaidaily.com
 DOMAIN-SUFFIX,shanghaidelong.com
+DOMAIN-SUFFIX,shanghaidisneyresort.com
 DOMAIN-SUFFIX,shanghaidite.com
 DOMAIN-SUFFIX,shanghaigm.com
 DOMAIN-SUFFIX,shanghaigobroadhospital.com

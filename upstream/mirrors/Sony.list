@@ -1,7 +1,6 @@
 # Mirrored & sanitized cache from https://raw.githubusercontent.com/SynlenceLab/SynlenceRule/main/Rules/Shadowrocket/Sony/Sony.list
-# rules=128, ip_normalized=0, noise_stripped=0
+# rules=121, ip_normalized=0, noise_stripped=7
 DOMAIN,sonyliveevents-nonssai.akamaized.net
-DOMAIN-SUFFIX,cn-playnow.com.cn
 DOMAIN-SUFFIX,ginzasonypark.jp
 DOMAIN-SUFFIX,imageworks.com
 DOMAIN-SUFFIX,motionpictureser.com
@@ -34,7 +33,6 @@ DOMAIN-SUFFIX,sony.biz
 DOMAIN-SUFFIX,sony.ca
 DOMAIN-SUFFIX,sony.ch
 DOMAIN-SUFFIX,sony.cl
-DOMAIN-SUFFIX,sony.cn
 DOMAIN-SUFFIX,sony.co.cr
 DOMAIN-SUFFIX,sony.co.id
 DOMAIN-SUFFIX,sony.co.in
@@ -48,7 +46,6 @@ DOMAIN-SUFFIX,sony.com.ar
 DOMAIN-SUFFIX,sony.com.au
 DOMAIN-SUFFIX,sony.com.bo
 DOMAIN-SUFFIX,sony.com.br
-DOMAIN-SUFFIX,sony.com.cn
 DOMAIN-SUFFIX,sony.com.co
 DOMAIN-SUFFIX,sony.com.do
 DOMAIN-SUFFIX,sony.com.ec
@@ -104,7 +101,6 @@ DOMAIN-SUFFIX,sonyclassics.com
 DOMAIN-SUFFIX,sonydesign.com
 DOMAIN-SUFFIX,sonydna.com
 DOMAIN-SUFFIX,sonyentertainmentnetwork.com
-DOMAIN-SUFFIX,sonyged.com.cn
 DOMAIN-SUFFIX,sonyglobalsolutions.jp
 DOMAIN-SUFFIX,sonyinteractive.com
 DOMAIN-SUFFIX,sonykigyo.jp
@@ -119,10 +115,7 @@ DOMAIN-SUFFIX,sonypicturesstudios.com
 DOMAIN-SUFFIX,sonypicturestelevision.com
 DOMAIN-SUFFIX,sonypicturestelevisiongames.com
 DOMAIN-SUFFIX,sonyprotechnosupport.co.jp
-DOMAIN-SUFFIX,sonyselect.cn
-DOMAIN-SUFFIX,sonyselect.com.cn
 DOMAIN-SUFFIX,sonystoragemedia.co.jp
-DOMAIN-SUFFIX,sonystyle.com.cn
 DOMAIN-SUFFIX,sonytc.co.jp
 DOMAIN-SUFFIX,sovec.net
 DOMAIN-SUFFIX,wheelpop.com

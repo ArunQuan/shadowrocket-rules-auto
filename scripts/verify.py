@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Strict post-build audit for v4.3 Unified Shadowrocket config (single config lazy-dns-ad.conf + 5 Lite tables).
+"""Strict post-build audit for v4.4 Unified Shadowrocket config (single config lazy-dns-ad.conf + 5 Lite tables).
 
 Audits:
-  - Single-config hygiene: exactly 5 policy-free rules/lite/*.list tables, 0 policy groups, 0 url-test
-  - Zero overly-broad DOMAIN-KEYWORD / DOMAIN-WILDCARD leaks (github, openai, paypal, aliyun, officecdn, alicdn, jav, windows-*.net, amazonaws.*, amazon.*)
-  - Full 640/640 pure-ad regression + protected e-commerce/payment/CDN allowlist
-  - 120+ routing anchors covering all 78 adversarial boundary samples from cross-platform audit
-  - Real UTC 168h fallback health window across lazy.conf, MicrosoftCN, and every mirrored ruleset
+  - Single-config hygiene: exactly 5 policy-free rules/lite/*.list tables, 0 policy groups, 0 speed-test
+  - Zero overly-broad DOMAIN-KEYWORD / DOMAIN-WILDCARD / shared CDN / misclassified CN business leaks
+  - Shared canonical core business expectations (scripts/core_expectations.json) + boundary/synthetic tests
+  - Full 100% pure-ad regression + protected e-commerce/payment/deep-link/business-SDK allowlist
+  - Real UTC 168h fallback health window across ALL 5 upstream categories:
+    lazy.conf, AWAvenue adblock, Sukka MicrosoftCN, per-file mirrors, and per-source supplements
 """
 
 from __future__ import annotations
@@ -57,6 +58,11 @@ FORBIDDEN_PROTECTED_REJECTS = (
     "byteimg.com",
     "xhscdn.com",
     "kwimgs.com",
+    "adjust.cn",
+    "adjust.com",
+    "business-api.tiktok.com",
+    "ads-api.twitter.com",
+    "api-adservices.apple.com",
     "static.cloudflareinsights.com",
     "collector.github.com",
     "googletagmanager.com",
@@ -163,26 +169,43 @@ def check_lite_rulesets() -> list[str]:
                 if req not in ad_set:
                     raise AssertionError(f"Reject.list missing required pure-ad domain: {req}")
 
-    # Extra hygiene checks on specific Lite layers
     cn_low = {l.lower() for l in (lite_dir / "China.list").read_text(encoding="utf-8").splitlines()}
     for bad_cn in ("domain-suffix,xbox.com", "domain-suffix,microsoftonline.com"):
         if bad_cn in cn_low:
             raise AssertionError(f"rules/lite/China.list still contains {bad_cn}!")
+
     dp_low = {l.lower() for l in (lite_dir / "DirectPriority.list").read_text(encoding="utf-8").splitlines()}
-    for bad_dp in ("domain-suffix,steamusercontent.com", "domain-suffix,steamserver.net"):
+    for bad_dp in (
+        "domain-suffix,steamusercontent.com",
+        "domain-suffix,steamserver.net",
+        "domain-suffix,cm.steampowered.com",
+        "domain-suffix,msecnd.net",
+        "domain-suffix,s-msedge.net",
+    ):
         if bad_dp in dp_low:
             raise AssertionError(f"rules/lite/DirectPriority.list still contains {bad_dp}!")
-    pp_low = {l.lower() for l in (lite_dir / "ProxyPriority.list").read_text(encoding="utf-8").splitlines()}
-    for bad_pp in ("domain-suffix,paypal.com.cn", "domain-suffix,amazon.cn", "domain-suffix,challenges.cloudflare.com"):
-        if bad_pp in pp_low:
-            raise AssertionError(f"rules/lite/ProxyPriority.list still contains {bad_pp}!")
 
-    print(f"[PASS] rules/lite/ (5 merged tables verified policy-free + no-resolve + zero broad keywords): {counts}")
+    pp_low = {l.lower() for l in (lite_dir / "ProxyPriority.list").read_text(encoding="utf-8").splitlines()}
+    for bad_pp in (
+        "domain-suffix,paypal.com.cn",
+        "domain-suffix,amazon.cn",
+        "domain-suffix,z.cn",
+        "domain-suffix,shanghaidisneyresort.com",
+        "domain-suffix,csgo.com.cn",
+        "domain-suffix,dota2.com.cn",
+        "domain-suffix,sony.com.cn",
+        "domain-suffix,nintendoswitch.com.cn",
+        "domain-suffix,ggpht.cn",
+        "domain-suffix,challenges.cloudflare.com",
+    ):
+        if bad_pp in pp_low:
+            raise AssertionError(f"rules/lite/ProxyPriority.list still contains misclassified CN/infra domain {bad_pp}!")
+
+    print(f"[PASS] rules/lite/ (5 merged tables verified policy-free + no-resolve + surgical CN/infra hygiene): {counts}")
     return ad_domains
 
 
 def check_unified_config() -> None:
-    # Ensure only the single unified .conf exists at repo root
     confs = sorted(p.name for p in ROOT.glob("*.conf"))
     if confs != [UNIFIED_CONFIG]:
         raise AssertionError(f"Expected single unified config [{UNIFIED_CONFIG}], found {confs}")
@@ -261,8 +284,6 @@ def check_unified_config() -> None:
 
 
 class ConfigRouter:
-    """Fast Shadowrocket top-down evaluator (DOMAIN, DOMAIN-SUFFIX, DOMAIN-KEYWORD, DOMAIN-WILDCARD, IP-CIDR/6, GEOIP, FINAL)."""
-
     def __init__(self, fname: str) -> None:
         self.fname = fname
         text = (ROOT / fname).read_text(encoding="utf-8")
@@ -345,17 +366,29 @@ def check_upstream_health(cur: dict | None = None) -> None:
     if cur is None:
         cur = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
     age_hours = float(cur.get("fallback_age_hours", 0.0))
+    ad_hours = float(cur.get("adblock_fallback_age_hours", 0.0))
     ms_hours = float(cur.get("microsoft_cn_fallback_age_hours", 0.0))
     last_ok = cur.get("last_success_at", "unknown")
     if age_hours > MAX_FALLBACK_AGE_HOURS:
         raise AssertionError(f"Upstream lazy.conf fallback exceeded 168h (age={age_hours}h, last_ok={last_ok})!")
+    if ad_hours > MAX_FALLBACK_AGE_HOURS:
+        raise AssertionError(f"AWAvenue adblock cache fallback exceeded 168h (age={ad_hours}h)!")
     if ms_hours > MAX_FALLBACK_AGE_HOURS:
         raise AssertionError(f"MicrosoftCN Sukka fallback exceeded 168h (age={ms_hours}h)!")
     for fn, meta in (cur.get("mirrored_fallback_files") or {}).items():
         f_age = float(meta.get("fallback_age_hours", 0.0))
         if f_age > MAX_FALLBACK_AGE_HOURS:
             raise AssertionError(f"Mirrored ruleset {fn} fallback exceeded 168h (age={f_age}h)!")
-    print(f"[OK] Upstream health clean (last_success_at={last_ok}, lazy_age={age_hours}h, ms_cn_age={ms_hours}h, file_fallbacks={len(cur.get('mirrored_fallback_files') or {})}).")
+    for fn, meta in (cur.get("supplement_fallback_files") or {}).items():
+        s_age = float(meta.get("fallback_age_hours", 0.0))
+        if s_age > MAX_FALLBACK_AGE_HOURS:
+            raise AssertionError(f"Supplement source {fn} fallback exceeded 168h (age={s_age}h)!")
+    print(
+        f"[OK] Upstream health clean (last_success_at={last_ok}, lazy_age={age_hours}h, "
+        f"adblock_age={ad_hours}h, ms_cn_age={ms_hours}h, "
+        f"mirror_fb={len(cur.get('mirrored_fallback_files') or {})}, "
+        f"supp_fb={len(cur.get('supplement_fallback_files') or {})})."
+    )
 
 
 def check_shrinkage() -> None:
@@ -404,156 +437,51 @@ def main() -> None:
     check_unified_config()
 
     router = ConfigRouter(UNIFIED_CONFIG)
-    anchors: list[tuple[str, str | None, str]] = [
-        # LAN & Private IPs
-        ("192.168.1.1", None, "DIRECT"),
-        ("100.64.0.1", None, "DIRECT"),
+    policy_map = {"direct": "DIRECT", "proxy": "PROXY", "block": "REJECT"}
+
+    # 1. Shared canonical core business expectations (identical JSON file shared with v2ray-rules-auto)
+    exp_doc = json.loads((ROOT / "scripts" / "core_expectations.json").read_text(encoding="utf-8"))
+    shared_cases = [(c["host"], None, policy_map[c["expected"]]) for c in exp_doc["cases"]]
+    router.assert_cases(shared_cases, f"shared canonical core expectations ({len(shared_cases)})")
+
+    # 2. Extra Shadowrocket-specific boundary, synthetic anti-keyword, IPv6, and unknown-IP fallback anchors
+    extra_cases: list[tuple[str, str | None, str]] = [
         ("fc00::1", None, "DIRECT"),
         ("router.asus.com", None, "DIRECT"),
-        # Domestic CDN & big downloads
-        ("dl.steam.clngaa.com", None, "DIRECT"),
-        ("steamcontent.com", None, "DIRECT"),
-        ("steampowered.com.8686c.com", None, "DIRECT"),
-        ("windowsupdate.com", None, "DIRECT"),
-        ("update.microsoft.com", None, "DIRECT"),
-        ("download.microsoft.com", None, "DIRECT"),
-        ("download.visualstudio.microsoft.com", None, "DIRECT"),
-        ("officecdn.microsoft.com", None, "DIRECT"),
-        ("officecdnmac.microsoft.com", None, "DIRECT"),
-        ("msftconnecttest.com", None, "DIRECT"),
-        ("cn.bing.com", None, "DIRECT"),
-        ("googleapis.cn", None, "DIRECT"),
-        ("gstatic.cn", None, "DIRECT"),
-        # Previously misrouted boundary domains (verified FIXED -> 100% aligned with Xray!)
         ("hellogithub.com", None, "DIRECT"),
-        ("www.hellogithub.com", None, "DIRECT"),
         ("foo.hellogithub.com", None, "DIRECT"),
-        ("openailab.com", None, "DIRECT"),
         ("githubim.com", None, "DIRECT"),
         ("kkgithub.com", None, "DIRECT"),
-        ("paypal.com.cn", None, "DIRECT"),
-        ("www.paypal.com.cn", None, "DIRECT"),
         ("github.example.cn", None, "DIRECT"),
         ("api.openai.example.cn", None, "DIRECT"),
-        ("www.xbox.com", None, "PROXY"),
-        ("steamusercontent.com", None, "PROXY"),
-        ("steamserver.net", None, "PROXY"),
         ("aliyun.example.org", None, "PROXY"),
         ("foo.officecdn.example.org", None, "PROXY"),
         ("windows-abc.net", None, "PROXY"),
         ("unlisted-java-cn.unlisted-test-99173.com", "CN", "DIRECT"),
-        # Protected CN e-commerce, payment, image CDNs & CN sites
-        ("img2.360buyimg.com", None, "DIRECT"),
-        ("mapi.m.jd.com", None, "DIRECT"),
-        ("kepler.jd.com", None, "DIRECT"),
-        ("hybrid.miniapp.taobao.com", None, "DIRECT"),
-        ("wcp.taobao.com", None, "DIRECT"),
-        ("p3-sign.douyinpic.com", None, "DIRECT"),
-        ("p3-tt.byteimg.com", None, "DIRECT"),
-        ("sf1-cdn-tos.ibytedtos.com", None, "DIRECT"),
-        ("sns-img-bd.xhscdn.com", None, "DIRECT"),
-        ("tx2.a.kwimgs.com", None, "DIRECT"),
-        ("www.baidu.com", None, "DIRECT"),
-        ("www.taobao.com", None, "DIRECT"),
-        ("www.jd.com", None, "DIRECT"),
-        ("www.aliyun.com", None, "DIRECT"),
-        ("douyin.com", None, "DIRECT"),
-        ("alipay.com", None, "DIRECT"),
-        ("weixin.qq.com", None, "DIRECT"),
-        ("www.bilibili.com", None, "DIRECT"),
-        ("biligame.com", None, "DIRECT"),
-        ("17173.com", None, "DIRECT"),
-        ("amazon.cn", None, "DIRECT"),
-        ("www.amazon.cn", None, "DIRECT"),
         ("aws.amazon.com.cn", None, "DIRECT"),
         ("amazonaws.com.cn", None, "DIRECT"),
         ("live.cn", None, "DIRECT"),
         ("ocsp.digicert.cn", None, "DIRECT"),
         ("dispatcher.is.autonavi.com", None, "DIRECT"),
-        # Apple ALL-PROXY (global + CN + IP)
-        ("apps.apple.com", None, "PROXY"),
-        ("swscan.apple.com", None, "PROXY"),
-        ("mzstatic.com", None, "PROXY"),
-        ("appleid.apple.com", None, "PROXY"),
-        ("idmsa.apple.com", None, "PROXY"),
-        ("buy.itunes.apple.com", None, "PROXY"),
-        ("tv.apple.com", None, "PROXY"),
-        ("guzzoni.apple.com", None, "PROXY"),
-        ("ocsp.apple.com", None, "PROXY"),
-        ("apple-relay.cloudflare.com", None, "PROXY"),
-        ("www.apple.com.cn", None, "PROXY"),
-        ("apple.cn", None, "PROXY"),
-        ("www.icloud.com.cn", None, "PROXY"),
-        ("icloud-content.com.cn", None, "PROXY"),
-        ("apple.com.cdn20.com", None, "PROXY"),
-        ("17.0.0.1", None, "PROXY"),
-        # TikTok & CapCut ALL-PROXY
-        ("www.tiktok.com", None, "PROXY"),
-        ("tiktokd.net", None, "PROXY"),
-        ("tiktokd.org", None, "PROXY"),
-        ("tik-tokapi.com", None, "PROXY"),
-        ("tiktokrow-cdn.com", None, "PROXY"),
-        ("ttwebview.com", None, "PROXY"),
-        ("tiktokcdn.com.edgesuite.net", None, "PROXY"),
-        ("p16-tiktokcdn-com.akamaized.net", None, "PROXY"),
-        ("capcut.com", None, "PROXY"),
-        ("tiktokvapp.com", None, "PROXY"),
-        ("tiktokstaticb.com", None, "PROXY"),
-        # Overseas core, AI, GitHub, Microsoft auth, Steam store, payments, analytics
-        ("chatgpt.com", None, "PROXY"),
-        ("claude.ai", None, "PROXY"),
-        ("gemini.google.com", None, "PROXY"),
-        ("github.com", None, "PROXY"),
-        ("api.github.com", None, "PROXY"),
-        ("github-production-release-asset-2e65be.s3.amazonaws.com", None, "PROXY"),
-        ("www.google.com", None, "PROXY"),
-        ("www.google.cn", None, "PROXY"),
-        ("fonts.googleapis.com", None, "PROXY"),
-        ("www.youtube.com", None, "PROXY"),
-        ("www.bing.com", None, "PROXY"),
-        ("www.microsoft.com", None, "PROXY"),
-        ("login.microsoftonline.com", None, "PROXY"),
-        ("login.live.com", None, "PROXY"),
-        ("steamcommunity.com", None, "PROXY"),
-        ("store.steampowered.com", None, "PROXY"),
-        ("cdn.steamstatic.com", None, "PROXY"),
-        ("api.stripe.com", None, "PROXY"),
-        ("paypal.com", None, "PROXY"),
-        ("www.paypal.com", None, "PROXY"),
-        ("challenges.cloudflare.com", None, "PROXY"),
-        ("www.recaptcha.net", None, "PROXY"),
-        ("static.cloudflareinsights.com", None, "PROXY"),
-        ("www.google-analytics.com", None, "PROXY"),
-        ("analytics.google.com", None, "PROXY"),
-        ("app-measurement.com", None, "PROXY"),
-        ("cdn.jsdelivr.net", None, "PROXY"),
-        ("speedtest.net", None, "PROXY"),
-        # Pure ads (domestic + foreign)
-        ("ad.12306.cn", None, "REJECT"),
-        ("ad.qq.com", None, "REJECT"),
-        ("c2.gdt.qq.com", None, "REJECT"),
-        ("ads-img-al.xhscdn.com", None, "REJECT"),
-        ("pos.baidu.com", None, "REJECT"),
-        ("ad.iot.360.cn", None, "REJECT"),
-        ("doubleclick.net", None, "REJECT"),
-        ("stats.g.doubleclick.net", None, "REJECT"),
-        ("adservice.google.com", None, "REJECT"),
-        ("www.googleadservices.com", None, "REJECT"),
-        ("pagead2.googlesyndication.com", None, "REJECT"),
-        ("analytics.tiktok.com", None, "REJECT"),
-        ("api-adservices.apple.com", None, "REJECT"),
-        ("ads-api.twitter.com", None, "REJECT"),
-        ("adjust.com", None, "REJECT"),
-        # Unknown IP fallback
+        ("github-avatars.oss-cn-hongkong.aliyuncs.com", None, "DIRECT"),
+        ("steam.apac.qtlglb.com", None, "DIRECT"),
+        ("beibao.com.cn", None, "DIRECT"),
+        ("amazonwebservices.cn", None, "DIRECT"),
+        ("awsstatic.cn", None, "DIRECT"),
+        ("nwcdcloud.cn", None, "DIRECT"),
+        ("random-shared.msecnd.net", None, "PROXY"),
+        ("random-shared.s-msedge.net", None, "PROXY"),
         ("unlisted-cn-cdn.unlisted-test-99173.com", "CN", "DIRECT"),
         ("unlisted-us-site.unlisted-test-99173.com", "US", "PROXY"),
     ]
-    router.assert_cases(anchors, f"unified boundary & core anchors ({len(anchors)})")
+    router.assert_cases(extra_cases, f"boundary & synthetic anti-overmatch anchors ({len(extra_cases)})")
+
+    # 3. Full 100% pure-ad regression
     router.assert_cases([(d, None, "REJECT") for d in ad_domains], f"FULL pure-ad regression ({len(ad_domains)})")
 
     check_upstream_health()
     check_shrinkage()
-    print("[ALL PASS] v4.3 Unified Lite (1 config, 5 tables, zero broad keywords, 100% ad regression & 168h UTC guard) passed.")
+    print("[ALL PASS] v4.4 Unified (1 config, 5 tables, shared core expectations, 100% ad regression & full 168h upstream guard) passed.")
 
 
 if __name__ == "__main__":
