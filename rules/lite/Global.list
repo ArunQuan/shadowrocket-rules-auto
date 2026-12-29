@@ -1,4 +1,4 @@
-# rules/lite/Global.list — Policy v1.1 Layer 6b (PROXY: Canonical OVERSEAS-STRICT from ArunQuan/v2ray-rules-auto@202612291237)
+# rules/lite/Global.list — Policy v1.1 Layer 6b (PROXY: Canonical OVERSEAS-STRICT from ArunQuan/v2ray-rules-auto@202612291313)
 # Total rules: 27183
 DOMAIN-SUFFIX,000webhost.com
 DOMAIN-SUFFIX,01.org

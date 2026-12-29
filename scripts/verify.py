@@ -111,8 +111,40 @@ def check_ruleset_file(path: Path) -> list[str]:
     return active
 
 
+def _load_custom_overrides() -> list[tuple[str, str, str]]:
+    """Parse active DOMAIN / DOMAIN-SUFFIX overrides from custom-rules.txt in file order."""
+    path = ROOT / "custom-rules.txt"
+    out: list[tuple[str, str, str]] = []
+    if not path.is_file():
+        return out
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        s = raw.split("#", 1)[0].strip()
+        if not s:
+            continue
+        parts = [p.strip() for p in s.split(",")]
+        if len(parts) < 3:
+            continue
+        rtype, val, pol = parts[0].upper(), parts[1].strip().lower().strip("."), parts[2].upper()
+        if rtype in ("DOMAIN", "DOMAIN-SUFFIX") and pol in ("DIRECT", "PROXY", "REJECT"):
+            out.append((rtype, val, pol))
+    return out
+
+
+def _apply_custom_override(host: str, default_pol: str, overrides: list[tuple[str, str, str]]) -> str:
+    d = host.lower().strip(".")
+    parts = d.split(".")
+    suffixes = {".".join(parts[i:]) for i in range(len(parts))}
+    for rtype, val, pol in overrides:
+        if rtype == "DOMAIN" and d == val:
+            return pol
+        if rtype == "DOMAIN-SUFFIX" and val in suffixes:
+            return pol
+    return default_pol
+
+
 def check_lite_rulesets(policy: dict) -> list[str]:
     lite_dir = ROOT / "rules" / "lite"
+    custom_ov = _load_custom_overrides()
     counts: dict[str, int] = {}
     ad_domains: list[str] = []
     for fname in LITE_FILES:
@@ -129,6 +161,8 @@ def check_lite_rulesets(policy: dict) -> list[str]:
                 if dom in {d.lower() for d in policy["adblock"]["protected_exact"]}:
                     raise AssertionError(f"Reject.list:{idx} leaked protected domain: {s}")
             for req in ("doubleclick.net", "doubleclick.cn", "googleadsserving.cn", "iad.apple.com", "ad.iot.360.cn"):
+                if _apply_custom_override(req, "REJECT", custom_ov) != "REJECT":
+                    continue
                 if req not in ad_set:
                     raise AssertionError(f"Reject.list missing required pure-ad domain: {req}")
 
@@ -202,7 +236,7 @@ def check_unified_config() -> None:
     for snip in (
         "dns-server = https://1.1.1.1/dns-query#proxy,https://8.8.8.8/dns-query#proxy",
         "direct-dns-server = 223.5.5.5,119.29.29.29",
-        "proxy-dns-server = https://1.1.1.1/dns-query,https://8.8.8.8/dns-query",
+        "proxy-dns-server = 223.5.5.5,119.29.29.29",
         "fallback-dns-server = https://8.8.8.8/dns-query#proxy,https://1.1.1.1/dns-query#proxy",
         "dns-fallback-system = false",
         "dns-direct-system = false",
@@ -417,11 +451,13 @@ def check_full_canonical_parity(router: ConfigRouter) -> None:
 
     cn_all = cats["cn-strict"]["suffix"] + cats["cn-strict"]["exact"]
     ov_all = cats["overseas-strict"]["suffix"] + cats["overseas-strict"]["exact"]
+    custom_ov = _load_custom_overrides()
 
     failures = []
     us_cn_drifts = 0
     for d in cn_all:
-        exp = "DIRECT" if _hit(d, dp_ex, dp_sf) else ("REJECT" if _hit(d, ad_ex, ad_sf) else "DIRECT")
+        base_exp = "DIRECT" if _hit(d, dp_ex, dp_sf) else ("REJECT" if _hit(d, ad_ex, ad_sf) else "DIRECT")
+        exp = _apply_custom_override(d, base_exp, custom_ov)
         p_us, src_us = router.eval_one(d, "US")
         p_cn, src_cn = router.eval_one(d, "CN")
         if p_us != p_cn:
@@ -429,7 +465,8 @@ def check_full_canonical_parity(router: ConfigRouter) -> None:
         if p_us != exp:
             failures.append(f"  CN-STRICT {d}: expected={exp}, actual={p_us} via {src_us}")
     for d in ov_all:
-        exp = "DIRECT" if _hit(d, dp_ex, dp_sf) else ("REJECT" if _hit(d, ad_ex, ad_sf) else ("DIRECT" if d in sdl_ex else "PROXY"))
+        base_exp = "DIRECT" if _hit(d, dp_ex, dp_sf) else ("REJECT" if _hit(d, ad_ex, ad_sf) else ("DIRECT" if d in sdl_ex else "PROXY"))
+        exp = _apply_custom_override(d, base_exp, custom_ov)
         p_us, src_us = router.eval_one(d, "US")
         p_cn, src_cn = router.eval_one(d, "CN")
         if p_us != p_cn:
@@ -498,19 +535,72 @@ def check_shrinkage() -> None:
             raise AssertionError(f"Shrinkage alert for {key}: {prev_val} -> {cur_val} (-{shrink_pct:.1f}%)")
 
 
+def check_adblock_custom_override_stripping(policy: dict) -> None:
+    """Verify compile_strict_adblock strips custom-rules.txt DIRECT/PROXY allow overrides (prevents verify.py self-conflict)."""
+    sys.path.insert(0, str(ROOT / "scripts"))
+    from build import filter_strict_adblock_sets  # type: ignore
+
+    sample_exact = {"ad.iot.360.cn", "ad.jia.360.cn", "sub.googleadservices.com", "pos.baidu.com"}
+    sample_suffix = {"googleadservices.com", "doubleclick.net"}
+
+    # 1. Exact DIRECT allow strips ad.iot.360.cn only; suffix PROXY allow strips googleadservices.com & its subdomain
+    sf, ex = filter_strict_adblock_sets(
+        sample_exact,
+        sample_suffix,
+        policy,
+        custom_rules=[
+            "DOMAIN,ad.iot.360.cn,DIRECT",
+            "DOMAIN-SUFFIX,googleadservices.com,PROXY",
+            "DOMAIN,ad.jia.360.cn,REJECT",
+        ],
+    )
+    if "ad.iot.360.cn" in ex or "googleadservices.com" in sf or "sub.googleadservices.com" in ex:
+        raise AssertionError(f"Custom allow override failed to strip matching ad entries: sf={sf}, ex={ex}")
+    if "ad.jia.360.cn" not in ex or "pos.baidu.com" not in ex or "doubleclick.net" not in sf:
+        raise AssertionError(f"Custom allow override over-stripped unrelated or REJECT ad entries: sf={sf}, ex={ex}")
+
+    # 2. Live check: ensure NO active Reject.list rule is shadowed by any DIRECT/PROXY rule in custom-rules.txt
+    custom_path = ROOT / "custom-rules.txt"
+    if custom_path.is_file():
+        allow_ex, allow_sf = set(), set()
+        for raw in custom_path.read_text(encoding="utf-8").splitlines():
+            s = raw.split("#", 1)[0].strip()
+            if not s:
+                continue
+            parts = [p.strip() for p in s.split(",")]
+            if len(parts) >= 3 and parts[2].upper() in ("DIRECT", "PROXY"):
+                if parts[0].upper() == "DOMAIN":
+                    allow_ex.add(parts[1].lower())
+                elif parts[0].upper() == "DOMAIN-SUFFIX":
+                    allow_sf.add(parts[1].lower())
+        if allow_ex or allow_sf:
+            for ln in (ROOT / "rules" / "lite" / "Reject.list").read_text(encoding="utf-8").splitlines():
+                s = ln.strip()
+                if not s or s.startswith(("#", ";")):
+                    continue
+                dom = s.split(",", 1)[1].strip().lower()
+                parts = dom.split(".")
+                if dom in allow_ex or any(".".join(parts[i:]) in allow_sf for i in range(len(parts))):
+                    raise AssertionError(f"Reject.list entry {s} is shadowed by custom-rules.txt allow override!")
+
+    print("[PASS] AdBlock custom-rules.txt allow-override stripping regression passed")
+
+
 def main() -> None:
     policy = json.loads(POLICY_PATH.read_text(encoding="utf-8"))
     ad_domains = check_lite_rulesets(policy)
     check_unified_config()
+    check_adblock_custom_override_stripping(policy)
 
     router = ConfigRouter(UNIFIED_CONFIG)
     policy_map = {"direct": "DIRECT", "proxy": "PROXY", "block": "REJECT"}
 
-    # 1. Shared Policy v1.1 expectations tested under BOTH US and CN simulated GeoIP
+    # 1. Shared Policy v1.3 expectations tested under BOTH US and CN simulated GeoIP (respecting custom-rules.txt)
+    custom_ov = _load_custom_overrides()
     exp_doc = json.loads((ROOT / "scripts" / "core_expectations.json").read_text(encoding="utf-8"))
     for geo in ("US", "CN"):
-        cases = [(c["host"], geo, policy_map[c["expected"]]) for c in exp_doc["cases"]]
-        router.assert_cases(cases, f"shared Policy v1.1 expectations (geo={geo}, {len(cases)})")
+        cases = [(c["host"], geo, _apply_custom_override(c["host"], policy_map[c["expected"]], custom_ov)) for c in exp_doc["cases"]]
+        router.assert_cases(cases, f"shared Policy v1.3 expectations (geo={geo}, {len(cases)})")
 
     # 2. Native raw IPs & Policy v1.1 boundary anchors
     extra_cases: list[tuple[str, str | None, str]] = [
@@ -543,7 +633,7 @@ def main() -> None:
 
     check_upstream_health()
     check_shrinkage()
-    print("[ALL PASS] v5.2 Unified (Policy v1.2, single canonical source, 100% full-set parity, 0 skip-proxy public bypass, 0 DNS overlap, 100% ad & 168h guard) passed.")
+    print("[ALL PASS] v5.3 Unified (Policy v1.3, single canonical source, 100% full-set parity, domestic proxy-dns-server bootstrap, custom-rules adblock stripping, 0 skip-proxy public bypass, 0 DNS overlap, 100% ad & 168h guard) passed.")
 
 
 if __name__ == "__main__":

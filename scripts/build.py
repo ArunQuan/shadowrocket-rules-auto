@@ -58,8 +58,9 @@ AWAVENUE_ONLY_ADS_RULESET = (
 
 PROXY_DOH = "https://1.1.1.1/dns-query#proxy,https://8.8.8.8/dns-query#proxy"
 PROXY_FALLBACK_DOH = "https://8.8.8.8/dns-query#proxy,https://1.1.1.1/dns-query#proxy"
-PROXY_BOOTSTRAP_DOH = "https://1.1.1.1/dns-query,https://8.8.8.8/dns-query"
 CN_DNS = "223.5.5.5,119.29.29.29"
+# Used ONLY to resolve proxy server hostnames before the proxy tunnel connects (must work on China ISPs for domain nodes).
+PROXY_BOOTSTRAP_DNS = CN_DNS
 
 PRIVATE_IP_RULESET_LINES = [
     "IP-CIDR,127.0.0.0/8,no-resolve",
@@ -437,8 +438,13 @@ def _parse_awavenue_text(txt: str) -> tuple[set[str], set[str]]:
     return exact, suffix
 
 
-def compile_strict_adblock(policy: dict, prev_ad_count: int) -> tuple[list[str], bool]:
-    """Compile exact same surgical domestic + foreign pure-ad rules as v2ray-rules-auto."""
+def filter_strict_adblock_sets(
+    exact_set: set[str],
+    suffix_set: set[str],
+    policy: dict,
+    custom_rules: list[str] | None = None,
+) -> tuple[list[str], list[str]]:
+    """Pure filter removing protected functional domains AND custom-rules.txt DIRECT/PROXY allow overrides."""
     ad_cfg = policy["adblock"]
     protected_exact = {norm_host(d) for d in ad_cfg["protected_exact"]}
     protected_suffixes = tuple(norm_host(d) for d in ad_cfg["protected_suffixes"])
@@ -451,6 +457,46 @@ def compile_strict_adblock(policy: dict, prev_ad_count: int) -> tuple[list[str],
             return True
         return any(sub in d for sub in protected_substrings)
 
+    override_exact: set[str] = set()
+    override_suffix: set[str] = set()
+    for rule in custom_rules or ():
+        parts = [p.strip() for p in rule.split("#", 1)[0].split(",")]
+        if len(parts) < 3:
+            continue
+        rtype, val, pol = parts[0].upper(), norm_host(parts[1]), parts[2].upper()
+        if pol not in ("DIRECT", "PROXY") or not is_valid_fqdn(val):
+            continue
+        if rtype == "DOMAIN":
+            override_exact.add(val)
+        elif rtype == "DOMAIN-SUFFIX":
+            override_suffix.add(val)
+
+    def _is_user_overridden(d: str) -> bool:
+        return d in override_exact or is_covered(d, set(), override_suffix)
+
+    clean_suffix = {
+        d for d in suffix_set
+        if not _is_protected(d) and not _is_user_overridden(d)
+    }
+    collapsed_suffix = collapse_subdomains(clean_suffix)
+    collapsed_suffix_set = set(collapsed_suffix)
+
+    clean_exact = sorted(
+        d for d in exact_set
+        if not _is_protected(d)
+        and not _is_user_overridden(d)
+        and not is_covered(d, set(), collapsed_suffix_set)
+    )
+    return collapsed_suffix, clean_exact
+
+
+def compile_strict_adblock(
+    policy: dict,
+    prev_ad_count: int,
+    custom_rules: list[str] | None = None,
+) -> tuple[list[str], bool]:
+    """Compile exact same surgical domestic + foreign pure-ad rules as v2ray-rules-auto (respecting custom allow overrides)."""
+    ad_cfg = policy["adblock"]
     suffix_set: set[str] = {norm_host(d) for d in ad_cfg["strict_foreign_ad_suffixes"]}
     exact_set: set[str] = {norm_host(d) for d in ad_cfg["strict_cn_ad_fallback_exact"]}
 
@@ -472,13 +518,11 @@ def compile_strict_adblock(policy: dict, prev_ad_count: int) -> tuple[list[str],
                 exact_set |= ex
                 suffix_set |= sf
 
-    clean_suffix = {d for d in suffix_set if not _is_protected(d)}
-    collapsed_suffix = collapse_subdomains(clean_suffix)
-    collapsed_suffix_set = set(collapsed_suffix)
-
-    clean_exact = sorted(
-        d for d in exact_set
-        if not _is_protected(d) and not is_covered(d, set(), collapsed_suffix_set)
+    collapsed_suffix, clean_exact = filter_strict_adblock_sets(
+        exact_set,
+        suffix_set,
+        policy,
+        custom_rules=custom_rules,
     )
     compiled = [f"DOMAIN-SUFFIX,{d}" for d in collapsed_suffix] + [f"DOMAIN,{d}" for d in clean_exact]
 
@@ -720,12 +764,12 @@ def build_unified_config(custom_rules: list[str], policy: dict) -> str:
 
     lines = [
         "# ============================================================",
-        f"# shadowrocket-rules-auto (v5.2 Unified · Policy v{policy['policy_version']}) — 严格海外优先·双端同源·跨国混合拆分·Steam国内下载例外",
+        f"# shadowrocket-rules-auto (v5.3 Unified · Policy v{policy['policy_version']}) — 严格海外优先·双端同源·跨国混合拆分·Steam国内下载例外",
         "# Generated automatically by GitHub Actions from ArunQuan/v2ray-rules-auto canonical geosite.dat",
         "# Priority: Custom -> Local LAN (geosite:private) -> Pure Ads (611) -> Steam CN Downloads (12 exact hosts) ->",
         "#           4 Fixed + Apple/MS/Google/Steam/Overseas -> Global (OVERSEAS-STRICT) -> China (CN-STRICT) ->",
         "#           Native CN IP (GEOIP,CN,no-resolve) -> Unknown Domains & Final (PROXY,force-remote-dns)",
-        "# DNS: Ali/Tencent for confirmed CN-STRICT & Steam CN downloads ONLY; #proxy DoH for overseas & unknown (0 fallback)",
+        "# DNS: Ali/Tencent for confirmed CN-STRICT, Steam CN downloads & proxy-node bootstrap ONLY; #proxy DoH for overseas & unknown (0 fallback)",
         "# Apple/Microsoft/Google: ALL via PROXY (0 Apple bypass in [Host]/skip-proxy/DirectPriority)",
         "# ============================================================",
         "[General]",
@@ -733,7 +777,7 @@ def build_unified_config(custom_rules: list[str], policy: dict) -> str:
         "tun-excluded-routes = 10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.0.0.0/24, 192.0.2.0/24, 192.88.99.0/24, 192.168.0.0/16, 198.51.100.0/24, 203.0.113.0/24, 224.0.0.0/4, 255.255.255.255/32, 239.255.255.250/32, ff02::fb/128, 100.64.0.0/10",
         f"dns-server = {PROXY_DOH}",
         f"direct-dns-server = {CN_DNS}",
-        f"proxy-dns-server = {PROXY_BOOTSTRAP_DOH}",
+        f"proxy-dns-server = {PROXY_BOOTSTRAP_DNS}",
         f"fallback-dns-server = {PROXY_FALLBACK_DOH}",
         "dns-fallback-system = false",
         "dns-direct-system = false",
@@ -815,7 +859,7 @@ def _calc_age_hours(first_fail_iso: str | None, now_dt: datetime) -> float:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build single-source Policy v1.2 Shadowrocket v5.2 Unified config")
+    parser = argparse.ArgumentParser(description="Build single-source Policy v1.3 Shadowrocket v5.3 Unified config")
     parser.add_argument("--geosite-dat", type=Path, default=None, help="Use local canonical geosite.dat instead of downloading")
     args = parser.parse_args()
 
@@ -840,7 +884,7 @@ def main() -> None:
     cn_strict_suffixes = set(canonical["categories"]["cn-strict"]["suffix"])
     custom_rules = load_custom_rules(cn_strict_suffixes=cn_strict_suffixes)
     prev_ad_count = int(prev_data.get("adblock_rules", 0))
-    ad_rules, ad_fallback = compile_strict_adblock(policy, prev_ad_count)
+    ad_rules, ad_fallback = compile_strict_adblock(policy, prev_ad_count, custom_rules=custom_rules)
 
     lite_counts = build_lite_rulesets(policy, canonical, ad_rules)
     print(f"[OK] Built 6 canonical Policy v{policy['policy_version']} Lite rulesets in rules/lite/: {lite_counts}")
@@ -900,7 +944,7 @@ def main() -> None:
     else:
         manifest = {
             "schema_version": 10,
-            "version": "v5.2 Unified",
+            "version": "v5.3 Unified",
             "policy_version": policy["policy_version"],
             "policy_sha256": policy_sha,
             "canonical_source": canonical["source"],
@@ -919,7 +963,7 @@ def main() -> None:
         }
         write_lf(prev_manifest_path, json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
 
-    print(f"[DONE] Build v5.2 Unified (Policy v{policy['policy_version']}, single canonical source) completed successfully.")
+    print(f"[DONE] Build v5.3 Unified (Policy v{policy['policy_version']}, single canonical source) completed successfully.")
 
 
 if __name__ == "__main__":

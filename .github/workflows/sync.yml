@@ -35,7 +35,7 @@ jobs:
       - name: Install QR code generator
         run: pip install --quiet qrcode[pil]
 
-      - name: Build unified Policy v1.2 Shadowrocket config from canonical v2ray-rules-auto geosite.dat (with auto-retry)
+      - name: Build unified Policy v1.3 Shadowrocket config from canonical v2ray-rules-auto geosite.dat (with auto-retry)
         run: |
           set -e
           for attempt in 1 2 3; do
@@ -50,7 +50,7 @@ jobs:
             sleep $((attempt * 15))
           done
 
-      - name: Audit Policy v1.2 order, 100% full-set canonical parity, zero skip-proxy public bypass, zero DNS overlap & 168h cache guard
+      - name: Audit Policy v1.3 order, 100% full-set canonical parity, custom-rules adblock stripping, zero skip-proxy public bypass, zero DNS overlap & 168h cache guard
         run: python3 scripts/verify.py
 
       - name: Commit and push updated config if changed
@@ -60,7 +60,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A lazy-dns-ad.conf rules/ qrcodes/ manifest.json upstream/
           if ! git diff --cached --quiet; then
-            git commit -m "chore: daily sync shadowrocket Policy v1.2 canonical rules ($(date -u +%Y-%m-%d)) [skip ci]"
+            git commit -m "chore: daily sync shadowrocket Policy v1.3 canonical rules ($(date -u +%Y-%m-%d)) [skip ci]"
             git push origin main
           else
             echo "No rule changes today."
