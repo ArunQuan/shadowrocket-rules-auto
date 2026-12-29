@@ -1,4 +1,4 @@
-# rules/lite/China.list — Policy v1.1 Layer 7 (DIRECT: Canonical CN-STRICT from local:geosite.dat; 0 bare .cn, 0 overseas overlap)
+# rules/lite/China.list — Policy v1.1 Layer 7 (DIRECT: Canonical CN-STRICT from ArunQuan/v2ray-rules-auto@202612291212; 0 bare .cn, 0 overseas overlap)
 # Total rules: 109676
 DOMAIN-SUFFIX,0.zone
 DOMAIN-SUFFIX,00.net
