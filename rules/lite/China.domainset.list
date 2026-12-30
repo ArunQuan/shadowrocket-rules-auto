@@ -1,5 +1,5 @@
-# rules/lite/China.domainset.list — Policy v1.4 Layer 6 (DOMAIN-SET DIRECT: Canonical CN-STRICT from ArunQuan/v2ray-rules-auto@202612291400; 0 bare .cn, 0 overseas overlap)
-# Total rules: 110287
+# rules/lite/China.domainset.list — Policy v1.4 Layer 6 (DOMAIN-SET DIRECT: Canonical CN-STRICT from ArunQuan/v2ray-rules-auto@202612300752; 0 bare .cn, 0 overseas overlap)
+# Total rules: 110310
 .0.zone
 .00.net
 .000.link
@@ -9874,6 +9874,7 @@
 .aiotoolbox.com
 .aip-gz.com
 .aip.net
+.aipage.cn
 .aipage.com
 .aipai.com
 .aipaike.com
@@ -10637,6 +10638,11 @@
 .allrace.com
 .allred.vip
 .allsafeip.com
+.allsaints.group
+.allsaints.site
+.allsaints.tv
+.allsaintsapp.cn
+.allsaintsm.com
 .allsaintsmusic.com
 .allschool.com
 .allschoolcdn.com
@@ -11948,6 +11954,11 @@
 .aso114.com
 .aso120.com
 .asoasm.com
+.asofme.cn
+.asofme.com
+.asofone.cn
+.asofone.com
+.asofone.xyz
 .asosde.com
 .asosoaiid.com
 .asp168.com
@@ -12806,6 +12817,7 @@
 .baiduxiaodai.com
 .baiduxiaoshuo.com
 .baiduyangguang.org
+.baiduyijian.com
 .baiduyun.com
 .baiduyun.wiki
 .baiduyuncdn.cn
@@ -18299,6 +18311,7 @@
 .cddscj.com
 .cddsgk.com
 .cddwlkj.com
+.cddyjy.com
 .cdeaa.com
 .cdedu.com
 .cdeledu.com
@@ -19116,6 +19129,7 @@
 .cgris.net
 .cgrpark.com
 .cgrzzl.com
+.cgsan.com
 .cgsec.com
 .cgsfusion.com
 .cgsoft.net
@@ -22423,6 +22437,7 @@
 .cn-beijing.fc.aliyuncs.com
 .cn-beijing.kms.aliyuncs.com
 .cn-beijing.log.aliyuncs.com
+.cn-beijing.maas.aliyuncs.com
 .cn-beijing.mns.aliyuncs.com
 .cn-beijing.nas.aliyuncs.com
 .cn-beijing.ots.aliyuncs.com
@@ -25828,6 +25843,7 @@
 .cys.world
 .cysq.com
 .cystool.com
+.cysuo.com
 .cyswkj.com
 .cyswxa.com
 .cysy-cn.com
@@ -29074,6 +29090,7 @@
 .doubanio.com
 .doubao-dev.com
 .doubao.com
+.doubao.link
 .doubaoapps.com
 .doubaocdn.com
 .doubaozhidao.com
@@ -56194,6 +56211,7 @@
 .kdclub.net
 .kdcnu.com
 .kdf.ink
+.kdgalaxy.com
 .kdgcsoft.com
 .kdhaf.com
 .kdhj-edu.net
@@ -64432,6 +64450,7 @@
 .minihaowan.com
 .minimaituan.com
 .minimax.chat
+.minimax.cn
 .minimaxi.com
 .mining120.com
 .mininglamp.com
@@ -64920,6 +64939,7 @@
 .modelltd.com
 .modelones.com
 .modelscope.ai
+.modelscope.cn
 .modelscope.net
 .modelwhale.com
 .modeng178.com
@@ -73021,6 +73041,7 @@
 .qianwanku.com
 .qianwen.com
 .qianwenai.com
+.qianwenaiapi.com
 .qianxiangbank.com
 .qianxibj.net
 .qianximiye.com
@@ -81072,6 +81093,7 @@
 .siliaobaba.com
 .siliaokelijixie.com
 .silicon-magic.com
+.siliconflow.cn
 .silicongo.com
 .siliconvisionlabs.com
 .silikron.com
@@ -86634,6 +86656,7 @@
 .tencentcloudipv6.com
 .tencentcloudlab.com
 .tencentcloudlive.com
+.tencentcloudmaas.com
 .tencentcloudmarket.com
 .tencentcloudmq.com
 .tencentcloudns.com
