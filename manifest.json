@@ -3,23 +3,23 @@
   "version": "v5.4 Unified",
   "policy_version": "1.4",
   "policy_sha256": "10b8f72431e039f904cff476379fd868a9cbd5b41757b23377bbcd8f5bd2edb1",
-  "canonical_source": "ArunQuan/v2ray-rules-auto@202612300752",
-  "canonical_release_tag": "202612300752",
-  "canonical_geosite_sha256": "aeefebc32299b7465112fb23904c092ef1cf60c4f1ed8e67b4c5de5bd000d6c0",
-  "content_fingerprint": "9f1b83285eda36c2990ca4235f5c42e466323c8c3ccb285df1973d51b34cd33c",
-  "last_success_at": "2026-12-30T08:37:46Z",
-  "canonical_last_success_at": "2026-12-30T08:37:46Z",
+  "canonical_source": "ArunQuan/v2ray-rules-auto@202612310755",
+  "canonical_release_tag": "202612310755",
+  "canonical_geosite_sha256": "46b4fb9fdcca2e234f62b1c6276e958681a9226f2208587d27b6d58c6e1ab659",
+  "content_fingerprint": "1f3686c3d1b433945ce868aa7be34ee7424721cf14353114028d04b4eca20dd9",
+  "last_success_at": "2026-12-31T08:34:52Z",
+  "canonical_last_success_at": "2026-12-31T08:34:52Z",
   "canonical_first_failure_at": null,
   "canonical_fallback_age_hours": 0.0,
-  "adblock_last_success_at": "2026-12-30T08:37:46Z",
+  "adblock_last_success_at": "2026-12-31T08:34:52Z",
   "adblock_first_failure_at": null,
   "adblock_fallback_age_hours": 0.0,
-  "adblock_rules": 607,
+  "adblock_rules": 609,
   "lite_ruleset_counts": {
     "DirectPriority": 183,
-    "Reject": 607,
+    "Reject": 609,
     "SteamDownloadCN": 12,
     "ProxyPriority": 314,
-    "China": 110310
+    "China": 110311
   }
 }

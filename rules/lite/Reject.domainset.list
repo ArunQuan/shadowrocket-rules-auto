@@ -1,5 +1,5 @@
 # rules/lite/Reject.domainset.list — Policy v1.4 Layer 3 (DOMAIN-SET REJECT: Strict domestic + foreign pure ads)
-# Total rules: 607
+# Total rules: 609
 .1rtb.com
 .2mdn-cn.net
 .2mdn.net
@@ -512,6 +512,8 @@ smad.ms.zhangyue.net
 smartad.10010.com
 sms.ads.oppomobile.com
 ssapi.anythinktech.com
+ssp-sdk-api.jiguang.cn
+ssp-sdk-status.jiguang.cn
 ssp.cloooud.com
 static-s.iqiyi.com
 static.ads-twitter.com
